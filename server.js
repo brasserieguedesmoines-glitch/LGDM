@@ -1631,158 +1631,15 @@ const DEPOT = {
   lng: parseFloat(process.env.DEPOT_LNG ?? '1.4067'),
   nom: process.env.DEPOT_NOM ?? 'Brasserie du Gué des Moines — Bruguières',
 };
+// Repères logistiques du tableau de bord. Le calcul automatique des tournées
+// (créneaux, trafic, découpage en 1 à 3 tournées) a été retiré en novembre
+// 2026 : les tournées se composent dans la page Tournées de livraison.
 const ROUTE = {
-  facteurRoute: 1.3,      // vol d'oiseau → distance routière approchée
-  minutesParArret: 7,     // déchargement moyen constaté par commande
-  minutesChargement: 0,   // le camion part déjà chargé
-  maxDureeMin: 240,       // 4 h maximum par tournée, du départ au retour
-  cibleTournees: 2,       // deux tournées par jour de livraison en régime normal
-  maxTournees: 3,         // trois au maximum ; au-delà on alerte plutôt que scinder
   rayonMaxKm: parseFloat(process.env.RAYON_MAX_KM ?? '150'), // au-delà : adresse suspecte
   // Canaux que nous ne livrons pas nous-mêmes (enlèvement ou transporteur) :
-  // ils sortent des tournées mais restent dans les statistiques et la liste.
+  // signalés dans les alertes, gardés dans les chiffres et la liste.
   canauxNonLivres: (process.env.CANAUX_NON_LIVRES ?? 'Distributeurs,Associations').split(',').map(c => c.trim()),
-  heureMin: 6 * 60,       // le camion ne part jamais avant 6 h
 };
-
-// Créneaux de livraison par canal, en minutes depuis minuit.
-// GMS tôt le matin ; restaurants après 9 h 30 et avant le service de midi ;
-// cavistes selon leur ouverture, donc fenêtre large en milieu de matinée.
-const FENETRES = {
-  GMS:              { debut:  7 * 60,      fin: 11 * 60 },
-  Distributeurs:    { debut:  7 * 60,      fin: 12 * 60 },
-  Associations:     { debut:  8 * 60,      fin: 12 * 60 },
-  Cavistes:         { debut:  9 * 60,      fin: 12 * 60 },
-  CHR:              { debut:  9 * 60 + 30, fin: 11 * 60 + 30 },
-  'Autres pros':    { debut:  8 * 60,      fin: 12 * 60 },
-  'Non catégorisé': { debut:  8 * 60,      fin: 12 * 60 },
-};
-const fenetreDe = l => FENETRES[l.canal] ?? FENETRES['Non catégorisé'];
-const enHHMM = min => {
-  const t = Math.round(min);
-  return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
-};
-
-// Distance routière estimée entre deux points
-function distanceRoute(a, b) {
-  return haversineKm(a, b) * ROUTE.facteurRoute;
-}
-
-// --- Circulation ---
-// Les livraisons ont lieu en pleine heure de pointe toulousaine. Une vitesse
-// moyenne fixe fausse les horaires : un trajet de 8 h et le même à 10 h n'ont
-// rien à voir. Vitesses calibrées sur l'agglomération, réglables par variable.
-const PROFIL_TRAFIC = (process.env.PROFIL_TRAFIC
-  ? JSON.parse(process.env.PROFIL_TRAFIC)
-  : [
-      { avant:  7 * 60,      kmh: 55 }, // avant 7 h : routes dégagées
-      { avant:  8 * 60,      kmh: 42 }, // 7 h – 8 h : trafic qui monte
-      { avant:  9 * 60 + 30, kmh: 32 }, // 8 h – 9 h 30 : heure de pointe
-      { avant: 11 * 60,      kmh: 46 }, // 9 h 30 – 11 h : accalmie
-      { avant: 24 * 60,      kmh: 40 }, // reste de la journée
-    ]);
-const vitesseA = min => (PROFIL_TRAFIC.find(p => min < p.avant) ?? PROFIL_TRAFIC[PROFIL_TRAFIC.length - 1]).kmh;
-
-// Traverser Toulouse coûte plus cher que la périphérie : feux, bouchons, livraison en ville
-const TOULOUSE = { lat: 43.6045, lng: 1.4442 };
-function facteurAgglo(a, b) {
-  const dedans = p => haversineKm(p, TOULOUSE) < 8;
-  const n = (dedans(a) ? 1 : 0) + (dedans(b) ? 1 : 0);
-  return n === 2 ? 0.72 : n === 1 ? 0.85 : 1;
-}
-
-// Durée d'un trajet, à l'heure où il est effectivement parcouru
-function dureeTrajetMin(a, b, heure) {
-  return distanceRoute(a, b) / (vitesseA(heure) * facteurAgglo(a, b)) * 60;
-}
-
-// Cap (angle) d'un point vu depuis le dépôt — sert à découper la journée en secteurs
-function capDepuisDepot(p) {
-  return Math.atan2(p.lng - DEPOT.lng, p.lat - DEPOT.lat);
-}
-
-// Déroule un itinéraire : heures d'arrivée, kilomètres, respect des créneaux.
-// Le camion patiente s'il arrive avant l'ouverture ; il est en faute s'il arrive après.
-function simuler(ordre, heureDepart) {
-  let t = heureDepart, km = 0, attente = 0, roulage = 0;
-  const hors = [];
-  const etapes = ordre.map((l, i) => {
-    const depuis = i === 0 ? DEPOT : ordre[i - 1];
-    const d = distanceRoute(depuis, l);
-    km += d;
-    const trajet = dureeTrajetMin(depuis, l, t);
-    roulage += trajet;
-    t += trajet;
-    const f = fenetreDe(l);
-    if (t < f.debut) { attente += f.debut - t; t = f.debut; }
-    if (t > f.fin + 0.5) hors.push({ client: l.client?.nom ?? '', arrivee: t, fin: f.fin });
-    const etape = { l, arrivee: t, km, kmEtape: d };
-    t += ROUTE.minutesParArret;
-    return etape;
-  });
-  const dernier = ordre[ordre.length - 1];
-  const kmRetour = distanceRoute(dernier, DEPOT);
-  km += kmRetour;
-  const retour = dureeTrajetMin(dernier, DEPOT, t);
-  roulage += retour;
-  t += retour;
-  return {
-    etapes, kmRetour, kmTotal: km, heureRetour: t, attente, hors, roulage,
-    dureeMin: t - heureDepart + ROUTE.minutesChargement,
-  };
-}
-
-// Heure de départ : juste ce qu'il faut pour arriver à l'ouverture du 1er client
-function departPour(ordre) {
-  const f = fenetreDe(ordre[0]);
-  // La vitesse dépend de l'heure de départ, qui dépend de la vitesse : deux
-  // passages suffisent à converger.
-  let depart = f.debut - dureeTrajetMin(DEPOT, ordre[0], f.debut);
-  depart = f.debut - dureeTrajetMin(DEPOT, ordre[0], depart);
-  return Math.max(ROUTE.heureMin, depart);
-}
-
-// Ordonne les arrêts sous contrainte de créneaux : insertion gloutonne par
-// « au plus tôt réalisable », puis 2-opt qui n'accepte que les ordres faisables.
-function ordonnerArrets(pts) {
-  if (pts.length <= 1) return [...pts];
-  const restants = [...pts];
-  const ordre = [];
-  const ouvertureMin = Math.min(...pts.map(p => fenetreDe(p).debut));
-  let t = Math.max(ROUTE.heureMin, ouvertureMin - dureeTrajetMin(DEPOT, pts[0], ouvertureMin));
-  let courant = DEPOT;
-  while (restants.length) {
-    let choix = 0, meilleur = Infinity;
-    for (let i = 0; i < restants.length; i++) {
-      const f = fenetreDe(restants[i]);
-      const arrivee = Math.max(t + dureeTrajetMin(courant, restants[i], t), f.debut);
-      // Retard sur la fermeture : fortement pénalisé, sans jamais bloquer le calcul
-      const retard = Math.max(0, arrivee - f.fin);
-      const score = arrivee + retard * 10;
-      if (score < meilleur) { meilleur = score; choix = i; }
-    }
-    const p = restants.splice(choix, 1)[0];
-    const f = fenetreDe(p);
-    t = Math.max(t + dureeTrajetMin(courant, p, t), f.debut) + ROUTE.minutesParArret;
-    courant = p;
-    ordre.push(p);
-  }
-  // 2-opt : raccourcit le trajet sans jamais dégrader le respect des créneaux
-  const note = o => { const s = simuler(o, departPour(o)); return s.hors.length * 1000 + s.kmTotal; };
-  let meilleureNote = note(ordre);
-  for (let boucle = 0; boucle < 30; boucle++) {
-    let ameliore = false;
-    for (let i = 0; i < ordre.length - 1; i++) {
-      for (let j = i + 1; j < ordre.length; j++) {
-        const essai = [...ordre.slice(0, i), ...ordre.slice(i, j + 1).reverse(), ...ordre.slice(j + 1)];
-        const n = note(essai);
-        if (n < meilleureNote - 0.01) { ordre.splice(0, ordre.length, ...essai); meilleureNote = n; ameliore = true; }
-      }
-    }
-    if (!ameliore) break;
-  }
-  return ordre;
-}
 
 function haversineKm(a, b) {
   const R = 6371, rad = x => x * Math.PI / 180;
@@ -2034,273 +1891,27 @@ async function construirePilotageInterne(req, optionsPilotage = {}) {
     canalParLibelleEtNom(libelleType.get(typeParClient.get(idClient) ?? clientTypeMap.get(idClient)), nom);
   for (const l of livraisons) l.canal = canalDe(l.client.id, l.client.nom);
 
-  // Tournées : une journée = un ou plusieurs circuits au départ de la brasserie,
-  // découpés en secteurs géographiques puis ordonnés (plus proche voisin + 2-opt)
   jalon('kpi');
-  const tCalculTournees = Date.now();
-  const tournees = [];
-  const nonLivres = [];
-  // Une feuille de route ne concerne que ce qui reste à livrer. Les journées
-  // déjà passées sont faites, et une date aberrante (faute de saisie) ne doit
-  // pas générer de tournée fantôme : les deux étaient comptées jusqu'ici.
-  const limiteDateValide = debutAujourdhui + 365 * JOUR;
-  // Le jour de passage est décidé en interne, pas par la date saisie dans
-  // EasyBeer : toutes les livraisons à venir forment un seul lot, découpé en
-  // tournées que l'équipe répartit elle-même sur la semaine.
-  const aPlanifier = [];
-  for (const l of livraisons.filter(l =>
-        l.lat && l.lng && l.dateLivraison &&
-        l.dateLivraison >= debutAujourdhui && l.dateLivraison <= limiteDateValide)) {
-    if (ROUTE.canauxNonLivres.includes(l.canal)) { nonLivres.push(l); continue; }
-    aPlanifier.push(l);
-  }
-  const parJour = new Map(aPlanifier.length ? [[null, aPlanifier]] : []);
-
-  // Découpe une journée en n tournées : tri par créneau puis par secteur
-  // géographique, réparties à charge égale (temps), pas à nombre d'arrêts égal.
-  function decouperEnTournees(pts, n) {
-    if (n <= 1) return [pts];
-    const tri = [...pts].sort((a, b) =>
-      fenetreDe(a).debut - fenetreDe(b).debut || capDepuisDepot(a) - capDepuisDepot(b));
-    const poids = tri.map(p =>
-      dureeTrajetMin(DEPOT, p, fenetreDe(p).debut) + ROUTE.minutesParArret);
-    const total = poids.reduce((a, b) => a + b, 0);
-    const groupes = Array.from({ length: n }, () => []);
-    let cumul = 0, g = 0;
-    tri.forEach((p, i) => {
-      while (g < n - 1 && cumul > total * (g + 1) / n && tri.length - i > n - g - 1) g++;
-      groupes[g].push(p);
-      cumul += poids[i];
-    });
-    // Garantit n groupes non vides dès qu'il y a assez d'arrêts. Sans cela la
-    // fonction pouvait renvoyer moins de groupes que demandé, et l'appelant qui
-    // boucle « tant qu'il en manque » ne terminait jamais.
-    for (let k = 0; k < n; k++) {
-      if (groupes[k].length) continue;
-      const src = groupes.reduce((a, b) => (b.length > a.length ? b : a), groupes[0]);
-      if (src.length < 2) break;
-      groupes[k].push(src.pop());
-    }
-    return groupes.filter(x => x.length);
-  }
-
-  // Second découpage possible : par famille de créneau (les GMS du matin d'un côté,
-  // les restaurants de 9 h 30 de l'autre). Éviter de mélanger deux familles dans
-  // une même tournée supprime les longues attentes entre 7 h et 9 h 30.
-  function decouperParCreneau(pts, n) {
-    const familles = new Map();
-    for (const p of pts) {
-      const k = fenetreDe(p).debut;
-      if (!familles.has(k)) familles.set(k, []);
-      familles.get(k).push(p);
-    }
-    let fam = [...familles.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
-    // Trop de familles : on fusionne les plus petites voisines (créneaux proches)
-    while (fam.length > n) {
-      let iMin = 0, min = Infinity;
-      for (let i = 0; i < fam.length - 1; i++) {
-        const t = fam[i].length + fam[i + 1].length;
-        if (t < min) { min = t; iMin = i; }
-      }
-      fam.splice(iMin, 2, [...fam[iMin], ...fam[iMin + 1]]);
-    }
-    // Pas assez : on scinde géographiquement la famille la plus chargée
-    while (fam.length < n) {
-      let iMax = 0, max = -1;
-      fam.forEach((g, i) => { if (g.length > max) { max = g.length; iMax = i; } });
-      if (fam[iMax].length < 2) break;
-      const parts = decouperEnTournees(fam[iMax], 2);
-      if (parts.length < 2) break;   // impossible de scinder davantage : on s'arrête
-      fam.splice(iMax, 1, ...parts);
-    }
-    return fam.filter(g => g.length);
-  }
-
-  // Un plan est jugé sur : créneaux tenus, dépassement des 4 h, équité entre
-  // tournées, puis kilomètres. Les deux premiers priment très largement.
-  function evaluer(groupes) {
-    const plans = groupes.map(g => {
-      const ordre = ordonnerArrets(g);
-      return { ordre, sim: simuler(ordre, departPour(ordre)) };
-    });
-    const hors = plans.reduce((a, p) => a + p.sim.hors.length, 0);
-    const depassement = plans.reduce((a, p) => a + Math.max(0, p.sim.dureeMin - ROUTE.maxDureeMin), 0);
-    const durees = plans.map(p => p.sim.dureeMin);
-    const ecart = Math.max(...durees) - Math.min(...durees);
-    const km = plans.reduce((a, p) => a + p.sim.kmTotal, 0);
-    // L'attente est du temps perdu (arriver à 7 h puis patienter jusqu'à 9 h 30
-    // parce qu'on a mélangé une GMS et des restaurants) : on la pénalise.
-    const attente = plans.reduce((a, p) => a + p.sim.attente, 0);
-    return {
-      plans,
-      parfait: !hors && !depassement,
-      score: hors * 10000 + depassement * 20 + attente * 12 + ecart * 3 + km,
-    };
-  }
-
-  const tourneesHorsCreneau = [];
-  const diagnosticsJour = [];
-  for (const [jour, pts] of parJour) {
-    // On vise 2 tournées, on monte à 3 seulement si nécessaire. Pour chaque
-    // nombre on essaie les deux découpages et on garde le meilleur plan global.
-    // On part d'une seule tournée : la cible de 2 par jour traduit le volume
-    // habituel, pas une obligation. Scinder deux arrêts en deux tournées n'a
-    // aucun sens ; on n'ajoute une tournée que si la précédente ne tient pas.
-    const meilleurPour = (nb) => {
-      let m = null;
-      for (const groupes of [decouperParCreneau(pts, nb), decouperEnTournees(pts, nb)]) {
-        if (!groupes.length) continue;
-        const e = evaluer(groupes);
-        if (!m || e.score < m.score) m = e;
-      }
-      return m;
-    };
-    // Plan retenu par défaut : on part d'une tournée et on n'en ajoute que si
-    // la précédente ne tient pas. Les plans à nombre imposé (1, 2 ou 3) sont
-    // aussi calculés : l'écran de tournées laisse choisir le découpage.
-    let meilleur = null;
-    const variantes = new Map();
-    for (let nb = 1; nb <= Math.min(ROUTE.maxTournees, pts.length); nb++) {
-      const e = meilleurPour(nb);
-      if (!e) continue;
-      variantes.set(nb, e);
-      if (!meilleur || (!meilleur.parfait && e.score < meilleur.score)) meilleur = e;
-    }
-
-    // Si le plafond de 3 tournées ne permet pas de tenir les contraintes, on
-    // cherche combien il en faudrait vraiment, et quels clients restent
-    // impossibles à livrer dans leur créneau quel que soit le découpage.
-    let nbNecessaire = null, impossibles = [];
-    if (!meilleur.parfait) {
-      for (let nb = ROUTE.maxTournees + 1; nb <= Math.min(pts.length, 8); nb++) {
-        const e = evaluer(decouperParCreneau(pts, nb));
-        if (e.parfait) { nbNecessaire = nb; break; }
-      }
-      // Un arrêt reste impossible si, livré seul depuis le dépôt, il rate déjà
-      // sa fenêtre : trop loin pour le créneau de son canal.
-      impossibles = pts.filter(p => {
-        const f = fenetreDe(p);
-        const aller = dureeTrajetMin(DEPOT, p, f.debut);
-        return Math.max(ROUTE.heureMin, f.debut - aller) + aller > f.fin + 0.5;
-      }).map(p => ({
-        nom: p.client.nom, numero: p.numero, canal: p.canal,
-        km: Math.round(distanceRoute(DEPOT, p)),
-        creneau: `${enHHMM(fenetreDe(p).debut)}–${enHHMM(fenetreDe(p).fin)}`,
-      }));
-      diagnosticsJour.push({ jour, nbArrets: pts.length, nbTournees: meilleur.plans.length, nbNecessaire, impossibles });
-    }
-    const nbAuto = meilleur.plans.length;
-
-    // Chaque variante (1, 2 ou 3 tournées) est émise : le front n'affiche que
-    // celle choisie, « auto » correspondant à nbAuto. Les alertes ne portent
-    // que sur le plan par défaut.
-    for (const [nbDemande, e] of variantes) {
-      const plans = e.plans;
-      const parDefaut = nbDemande === nbAuto;
-      plans.forEach((plan, idx) => {
-      const { ordre, sim } = plan;
-      const heureDepart = departPour(ordre);
-      const arrets = sim.etapes.map((e, i) => ({
-        ordre: i + 1,
-        idCommande: e.l.idCommande,
-        numero: e.l.numero,
-        client: e.l.client.nom,
-        canal: e.l.canal,
-        creneau: `${enHHMM(fenetreDe(e.l).debut)}–${enHHMM(fenetreDe(e.l).fin)}`,
-        adresse: e.l.adresse ?? '',
-        contact: e.l.contact ?? '',
-        lat: e.l.lat, lng: e.l.lng,
-        etat: e.l.etat,
-        litres: e.l.litres,
-        bouteilles: e.l.bouteilles,
-        futs: e.l.futs,
-        totalHT: e.l.totalHT,
-        produits: e.l.produits,
-        kmDepuisPrecedent: Math.round(e.kmEtape * 10) / 10,
-        kmCumules: Math.round(e.km * 10) / 10,
-        heureArrivee: enHHMM(e.arrivee),
-        horsCreneau: e.arrivee > fenetreDe(e.l).fin + 0.5,
-      }));
-      if (sim.hors.length && parDefaut) {
-        tourneesHorsCreneau.push({ jour, numero: idx + 1, hors: sim.hors.length });
-      }
-      tournees.push({
-        jour,
-        numero: idx + 1,
-        variante: nbDemande,
-        parDefaut,
-        nbTourneesDuJour: plans.length,
-        nom: `Tournée ${idx + 1}`,
-        depart: DEPOT,
-        heureChargement: enHHMM(heureDepart - ROUTE.minutesChargement),
-        heureDepart: enHHMM(heureDepart),
-        heureRetour: enHHMM(sim.heureRetour),
-        arrets,
-        nbLivraisons: arrets.length,
-        clients: arrets.map(a => a.client),
-        kmEstimes: Math.round(sim.kmTotal * 10) / 10,
-        kmRetour: Math.round(sim.kmRetour * 10) / 10,
-        dureeEstimeeMin: Math.round(sim.dureeMin),
-        attenteMin: Math.round(sim.attente),
-        roulageMin: Math.round(sim.roulage),
-        vitesseMoyenne: sim.roulage > 0 ? Math.round(sim.kmTotal / (sim.roulage / 60)) : null,
-        depassementDuree: sim.dureeMin > ROUTE.maxDureeMin,
-        nbHorsCreneau: sim.hors.length,
-        litres: Math.round(arrets.reduce((a, x) => a + x.litres, 0)),
-        bouteilles: arrets.reduce((a, x) => a + x.bouteilles, 0),
-        futs: arrets.reduce((a, x) => a + x.futs, 0),
-        caHT: Math.round(arrets.reduce((a, x) => a + x.totalHT, 0)),
-      });
-      });
-    }
-  }
-  tournees.sort((a, b) => a.variante - b.variante || a.numero - b.numero);
-  chrono.push({ nom: 'calcul tournees', ms: Date.now() - tCalculTournees });
-  jalon('tournees');
   const tStats = Date.now();
+  // Livraisons à venir que nous ne faisons pas nous-mêmes, et dates à plus d'un
+  // an : presque toujours une faute de saisie dans EasyBeer.
+  const limiteDateValide = debutAujourdhui + 365 * JOUR;
+  const nonLivres = livraisons.filter(l => l.dateLivraison && l.dateLivraison >= debutAujourdhui
+    && l.dateLivraison <= limiteDateValide && ROUTE.canauxNonLivres.includes(l.canal));
 
   // Alertes
   const alertes = [];
   for (const l of livraisons) {
     if (!l.produits.length) alertes.push({ type: 'incomplete', message: `Commande n°${l.numero} (${l.client.nom}) sans produits détectés` });
   }
-  for (const t of tournees) {
-    if (!t.parDefaut) continue;   // les variantes non retenues n'alertent pas
-    if (t.depassementDuree) alertes.push({
-      type: 'tournee_chargee',
-      message: `${t.nom} : ${Math.floor(t.dureeEstimeeMin / 60)} h ${String(t.dureeEstimeeMin % 60).padStart(2, '0')}`
-             + ` pour ${t.nbLivraisons} arrêts, soit ${t.dureeEstimeeMin - ROUTE.maxDureeMin} min au-delà des 4 h visées.`,
-    });
-    const ko = t.arrets.filter(a => a.horsCreneau);
-    if (ko.length) alertes.push({
-      type: 'incomplete',
-      message: `${t.nom} — livraison hors créneau : `
-             + ko.map(a => `${a.client} (arrivée ${a.heureArrivee}, créneau ${a.creneau})`).join(', '),
-    });
-  }
   if (nonLivres.length) {
     alertes.push({
       type: 'zone',
-      message: `${nonLivres.length} commande(s) hors tournée (${ROUTE.canauxNonLivres.join(', ')} — non livrés par nos soins) : `
+      message: `${nonLivres.length} commande(s) à venir pour des clients que nous ne livrons pas (${ROUTE.canauxNonLivres.join(', ')}) : `
              + nonLivres.slice(0, 6).map(l => `${l.client.nom} (n°${l.numero})`).join(', ')
              + (nonLivres.length > 6 ? `, +${nonLivres.length - 6} autres` : '')
              + '. À enlever sur place ou à expédier.',
     });
-  }
-  for (const d of diagnosticsJour) {
-    alertes.push({
-      type: 'tournee_chargee',
-      message: `${d.nbArrets} livraisons à venir ne tiennent pas en ${d.nbTournees} tournées de 4 h`
-             + (d.nbNecessaire ? ` — il en faudrait ${d.nbNecessaire}` : '')
-             + `. Prévoyez des passages supplémentaires dans la semaine.`,
-    });
-    for (const i of d.impossibles) {
-      alertes.push({
-        type: 'incomplete',
-        message: `${i.nom} (n°${i.numero}, ${i.canal}) est à ${i.km} km : le trajet dépasse à lui seul le créneau ${i.creneau}.`
-               + ` Ce client ne peut pas être livré dans les horaires de son canal — prévoyez un passage dédié ou un transporteur.`,
-      });
-    }
   }
   for (const l of livraisons) {
     if (l.dateLivraison && l.dateLivraison > limiteDateValide) {
@@ -2315,164 +1926,14 @@ async function construirePilotageInterne(req, optionsPilotage = {}) {
     alertes.push({
       type: 'incomplete',
       message: `Commande n°${a.numero} (${a.nom}) : adresse à ${a.km} km de la brasserie (${a.adresse})`
-             + ` — hors zone, exclue des tournées. Vérifiez l'adresse de livraison dans EasyBeer.`,
+             + ` — hors zone, retirée de la carte. Vérifiez l'adresse de livraison dans EasyBeer.`,
     });
   }
-  const litresParJour = [...parJour.entries()].map(([j, pts]) => ({ j, litres: pts.reduce((a, p) => a + p.litres, 0) }));
-  const moyLitres = litresParJour.reduce((a, x) => a + x.litres, 0) / (litresParJour.length || 1);
-  for (const x of litresParJour) {
-    if (moyLitres > 0 && x.litres > 2 * moyLitres) alertes.push({ type: 'volume', message: `Volume inhabituel le ${x.j} : ${Math.round(x.litres)} L (moyenne ${Math.round(moyLitres)} L)` });
-  }
-
-  // Statistiques historiques
-  const parSemaine = new Map();
-  for (const c of valides) {
-    if (!c.dateCreation) continue;
-    const d = new Date(c.dateCreation);
-    const lundi = new Date(d); lundi.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    const key = lundi.toISOString().slice(0, 10);
-    parSemaine.set(key, (parSemaine.get(key) ?? 0) + 1);
-  }
-  const commandesParSemaine = [...parSemaine.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-12)
-    .map(([semaine, nb]) => ({ semaine, nb }));
-
-  // Historique léger de toutes les commandes : sert aux comparaisons de périodes côté client
-  const commandesLight = valides.map(c => ({
-    t: c.dateCreation ?? c.dateLivraisonPrevue ?? null,
-    dl: c.dateLivraisonPrevue ?? null,
-    id: c.client?.idClient ?? null,
-    nom: c.client?.nom ?? '',
-    canal: canalDe(c.client?.idClient, c.client?.nom),
-    ht: Math.round((c.totalHT ?? 0) * 100) / 100,
-  })).filter(c => c.t);
-
-  // --- Analyse clients : CA cumulé, fréquence, tendance, statut ---
-  const moisCle = t => new Date(t).toISOString().slice(0, 7);
-  // 24 derniers mois glissants (du plus ancien au plus récent)
-  const moisRecents = [];
-  {
-    const d = new Date(debutAujourdhui);
-    d.setUTCDate(1);
-    d.setUTCMonth(d.getUTCMonth() - 23);
-    for (let i = 0; i < 24; i++) {
-      moisRecents.push(d.toISOString().slice(0, 7));
-      d.setUTCMonth(d.getUTCMonth() + 1);
-    }
-  }
-  const dansMois = new Set(moisRecents);
-
-  const fiches = new Map(); // idClient (ou nom) → fiche
-  for (const c of valides) {
-    const nom = c.client?.nom;
-    if (!nom) continue;
-    const cle = c.client?.idClient ?? nom;
-    let f = fiches.get(cle);
-    if (!f) {
-      f = { id: c.client?.idClient ?? null, nom, caHT: 0, nbCommandes: 0,
-            premiere: null, derniere: null, parMois: {}, dates: [] };
-      fiches.set(cle, f);
-    }
-    const ca = c.totalHT ?? 0;
-    f.caHT += ca;
-    f.nbCommandes++;
-    const t = c.dateCreation ?? c.dateLivraisonPrevue ?? null;
-    if (t) {
-      f.dates.push(t);
-      if (f.premiere === null || t < f.premiere) f.premiere = t;
-      if (f.derniere === null || t > f.derniere) f.derniere = t;
-      const m = moisCle(t);
-      if (dansMois.has(m)) f.parMois[m] = Math.round(((f.parMois[m] ?? 0) + ca) * 100) / 100;
-    }
-  }
-
-  const il12Mois = debutAujourdhui - 365 * JOUR;
-  const il24Mois = debutAujourdhui - 730 * JOUR;
-  // Fenêtres glissantes 12 mois / 12 mois précédents
-  for (const c of valides) {
-    const cle = c.client?.idClient ?? c.client?.nom;
-    const f = fiches.get(cle);
-    if (!f) continue;
-    const t = c.dateCreation ?? c.dateLivraisonPrevue ?? null;
-    if (!t) continue;
-    const ca = c.totalHT ?? 0;
-    if (t >= il12Mois) f.ca12 = (f.ca12 ?? 0) + ca;
-    else if (t >= il24Mois) f.ca12Prec = (f.ca12Prec ?? 0) + ca;
-  }
-
-  const caTotalClients = [...fiches.values()].reduce((a, f) => a + f.caHT, 0);
-  const arrondi = n => Math.round(n * 100) / 100;
-
-  const clientsStats = [...fiches.values()].map(f => {
-    const ca12 = f.ca12 ?? 0, ca12Prec = f.ca12Prec ?? 0;
-    const joursDepuis = f.derniere ? Math.max(0, Math.floor((debutAujourdhui - f.derniere) / JOUR)) : null;
-    // Fréquence : intervalle moyen entre deux commandes
-    let frequenceJours = null;
-    if (f.nbCommandes >= 2 && f.premiere && f.derniere && f.derniere > f.premiere) {
-      frequenceJours = Math.round((f.derniere - f.premiere) / JOUR / (f.nbCommandes - 1));
-    }
-    // Statut : inactif au-delà de 3× sa fréquence habituelle (ou 180 j par défaut)
-    const seuilRisque = frequenceJours ? Math.max(frequenceJours * 2, 45) : 90;
-    const seuilInactif = frequenceJours ? Math.max(frequenceJours * 3, 90) : 180;
-    let statut = 'actif';
-    if (joursDepuis === null) statut = 'inconnu';
-    else if (joursDepuis > seuilInactif) statut = 'inactif';
-    else if (joursDepuis > seuilRisque) statut = 'risque';
-    return {
-      id: f.id, nom: f.nom,
-      canal: canalDe(f.id, f.nom),
-      caHT: arrondi(f.caHT),
-      nbCommandes: f.nbCommandes,
-      panierMoyen: arrondi(f.caHT / f.nbCommandes),
-      partCA: caTotalClients > 0 ? Math.round(f.caHT / caTotalClients * 1000) / 10 : 0,
-      premiere: f.premiere, derniere: f.derniere,
-      joursDepuis, frequenceJours, statut,
-      ca12: arrondi(ca12), ca12Prec: arrondi(ca12Prec),
-      evolution: ca12Prec > 0 ? Math.round((ca12 - ca12Prec) / ca12Prec * 1000) / 10 : null,
-      parMois: f.parMois,
-    };
-  }).sort((a, b) => b.caHT - a.caHT);
-
-  // CA global par mois (24 derniers mois) — courbe de tendance
-  const caParMois = moisRecents.map(m => ({
-    mois: m,
-    caHT: arrondi(clientsStats.reduce((a, c) => a + (c.parMois[m] ?? 0), 0)),
-    clients: clientsStats.filter(c => c.parMois[m]).length,
-  }));
-
-  // Concentration (Pareto) sur le CA cumulé
-  const cumul = [];
-  let acc = 0;
-  for (const c of clientsStats) { acc += c.caHT; cumul.push(acc); }
-  const partTop = n => caTotalClients > 0 && cumul.length
-    ? Math.round((cumul[Math.min(n, cumul.length) - 1] / caTotalClients) * 1000) / 10 : 0;
-
-  const syntheseClients = {
-    caTotalHT: Math.round(caTotalClients),
-    nbClients: clientsStats.length,
-    nbActifs: clientsStats.filter(c => c.statut === 'actif').length,
-    nbRisque: clientsStats.filter(c => c.statut === 'risque').length,
-    nbInactifs: clientsStats.filter(c => c.statut === 'inactif').length,
-    panierMoyen: clientsStats.length
-      ? arrondi(caTotalClients / clientsStats.reduce((a, c) => a + c.nbCommandes, 0)) : 0,
-    partTop5: partTop(5),
-    partTop10: partTop(10),
-    partTop20: partTop(20),
-  };
-
-  const topClients = clientsStats.slice(0, 8).map(c => ({ nom: c.nom, caHT: Math.round(c.caHT) }));
-
-  const qteParProduit = new Map();
-  for (const l of livraisons) for (const p of l.produits) {
-    qteParProduit.set(p.libelle, (qteParProduit.get(p.libelle) ?? 0) + p.quantite);
-  }
-  const topProduits = [...qteParProduit.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
-    .map(([libelle, qte]) => ({ libelle, qte }));
-
   if (!livraisons.length && !valides.length) {
     throw Object.assign(new Error('Analyse vide — données EasyBeer indisponibles'), { status: 503 });
   }
-  jalon('stats');
-  chrono.push({ nom: 'stats + alertes', ms: Date.now() - tStats });
+  jalon('alertes');
+  chrono.push({ nom: 'alertes', ms: Date.now() - tStats });
   chrono.push({ nom: 'TOTAL', ms: Date.now() - t0 });
   pilotageCache = {
     chrono,
@@ -2493,9 +1954,7 @@ async function construirePilotageInterne(req, optionsPilotage = {}) {
     },
     volumes: { ...volumesTotal, litres: Math.round(volumesTotal.litres), colis: livraisons.reduce((a, l) => a + l.produits.length, 0) },
     livraisons,
-    tournees,
     alertes,
-    stats: { commandesParSemaine, topClients, topProduits, caParMois, syntheseClients, clients: clientsStats, commandes: commandesLight },
   };
   // Si des détails ont échoué (saturation EasyBeer), cache court pour retenter vite
   // Données incomplètes : cache court pour compléter rapidement à la visite suivante
