@@ -60,9 +60,6 @@ function monterCoquille({ titre, actif, actions = '' }) {
       ${PAGES.map(p => lienSidebar(p, p.href === actif)).join('')}
     </nav>
     <div class="sidebar-pied">
-      <a class="sidebar-lien" href="/api/commandes-pdf" target="_blank" rel="noopener">
-        <svg class="ico" aria-hidden="true"><use href="#i-pdf"/></svg>Export PDF
-      </a>
       <a class="sidebar-lien" href="#" onclick="seDeconnecter();return false">
         <svg class="ico" aria-hidden="true"><use href="#i-croix"/></svg>Se déconnecter
       </a>

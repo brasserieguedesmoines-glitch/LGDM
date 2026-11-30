@@ -1186,9 +1186,6 @@ async function fetchInterne(req, chemin, timeoutMs = 25000) {
   return data;
 }
 
-// Stockage en mémoire des commandes passées (reset au redémarrage)
-const historiqueCommandes = [];
-
 // ---- Module Relances : analyse des habitudes clients ----
 
 // Récupère toutes les commandes d'un état donné (paginé)
@@ -3267,24 +3264,13 @@ monterLivraisons(app, { redis, pipeline: redisPipeline, redisActif, depot: DEPOT
 app.post('/api/commande', async (req, res) => {
   let payload = {};
   try {
-    const { idClient, nomClient, lignes, commentaire } = req.body;
+    const { idClient } = req.body;
     if (!idClient || !Array.isArray(req.body.lignes) || req.body.lignes.length === 0) {
       return res.status(400).json({ error: 'idClient et lignes sont requis' });
     }
     payload = await construirePayloadCommande(req, req.body);
     console.log('POST /api/commande payload:', JSON.stringify(payload));
     const result = await easybeerPost('/commande/enregistrer', payload);
-
-    // Sauvegarde dans l'historique local
-    historiqueCommandes.push({
-      date: new Date().toISOString(),
-      idClient,
-      nomClient: nomClient ?? `Client ${idClient}`,
-      commentaire: commentaire ?? '',
-      lignes,
-      reference: result.map?.numero ?? result.map?.id ?? '',
-    });
-
     res.json(result);
   } catch (err) {
     console.error('POST /api/commande', err.message, err.detail);
@@ -3553,47 +3539,12 @@ app.post('/api/ruptures/pdf', async (req, res) => {
   doc.end();
 });
 
-// --- Export PDF récapitulatif des commandes ---
-app.get('/api/commandes-pdf', (req, res) => {
-  const doc = new PDFDocument({ margin: 40, size: 'A4' });
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', 'attachment; filename="commandes.pdf"');
-  doc.pipe(res);
-
-  // En-tête
-  doc.fontSize(18).font('Helvetica-Bold').text('Récapitulatif des commandes', { align: 'center' });
-  doc.fontSize(10).font('Helvetica').text(`Généré le ${new Date().toLocaleString('fr-FR')}`, { align: 'center' });
-  doc.moveDown(1.5);
-
-  if (historiqueCommandes.length === 0) {
-    doc.fontSize(12).text('Aucune commande enregistrée.', { align: 'center' });
-    doc.end();
-    return;
-  }
-
-  for (const cmd of historiqueCommandes) {
-    const dateStr = new Date(cmd.date).toLocaleString('fr-FR');
-    doc.fontSize(12).font('Helvetica-Bold').text(`${cmd.nomClient}`, { continued: true });
-    doc.font('Helvetica').fontSize(10).text(`  —  ${dateStr}`);
-    if (cmd.reference) doc.fontSize(10).text(`Référence : ${cmd.reference}`);
-    if (cmd.commentaire) doc.fontSize(10).text(`Note : ${cmd.commentaire}`);
-
-    for (const l of cmd.lignes) {
-      const label = l.libelle ? `${l.libelle} ${l.contenant ?? ''}`.trim() : `Produit #${l.idProduit}`;
-      const gencode = l.gtin ? `  [${l.gtin}]` : '';
-      doc.fontSize(10).text(`  • ${label} — qté : ${l.quantite}${gencode}`);
-    }
-    doc.moveDown(0.8);
-
-    // Trait de séparation
-    if (historiqueCommandes.indexOf(cmd) < historiqueCommandes.length - 1) {
-      doc.moveTo(40, doc.y).lineTo(555, doc.y).strokeColor('#cccccc').stroke();
-      doc.moveDown(0.5);
-    }
-  }
-
-  doc.end();
-});
+// L'ancien « Export PDF » du menu imprimait une liste gardée en mémoire par
+// chaque instance du serveur : presque toujours vide. Supprimé (novembre 2026) ;
+// un favori vers l'ancienne adresse reçoit une explication.
+app.get('/api/commandes-pdf', (req, res) => res.status(410).json({
+  error: 'Export PDF supprimé : il était presque toujours vide. Les commandes passées sont dans EasyBeer.',
+}));
 
 if (process.env.NODE_ENV !== 'production') {
   const PORT = process.env.PORT || 3000;
