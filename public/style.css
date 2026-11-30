@@ -838,6 +838,32 @@ main.avec-appels .col-commande { display: flex; flex-direction: column; gap: inh
 .appels-fini { color: var(--ok); font-weight: 600; font-size: var(--t-sm); }
 .appels-annuler { font-size: var(--t-sm); background: var(--surface-2); border-radius: var(--r-md); padding: 6px 10px; margin: 0; }
 .appels-erreur { color: var(--danger); font-size: var(--t-sm); }
+/* Choix de la liste : importée de la semaine, ou relances calculées */
+.appels-sources { display: flex; gap: 4px; padding: 3px; background: var(--surface-2); border-radius: var(--r-md); }
+.appels-sources button { flex: 1 1 0; min-height: 34px; padding: 0 var(--e2); border: 0; border-radius: var(--r-sm); background: none;
+  color: var(--texte-2); font-size: var(--t-sm); font-weight: 600; cursor: pointer; width: auto; }
+.appels-sources button[aria-pressed="true"] { background: var(--surface); color: var(--texte); box-shadow: var(--ombre-1); }
+.relances-vue { display: flex; flex-direction: column; gap: var(--e2); }
+.relances-filtre { display: flex; align-items: center; gap: var(--e2); font-size: var(--t-sm); color: var(--texte-2); }
+.relances-filtre select { width: auto; min-height: 34px; flex: 1 1 auto; }
+.relances-btns { flex-wrap: wrap; }
+.relances-btns .bouton-petit { padding: 0 7px; }
+.appels-qui .badge { margin-left: 6px; vertical-align: 2px; font-weight: 600; }
+.appels-meta .retard { color: var(--danger); font-weight: 600; }
+.relances-pied { display: flex; gap: var(--e4); flex-wrap: wrap; }
+/* Impression de la liste des relances seule (feuille d'appels) */
+#relances-impression { display: none; }
+@media print {
+  body.impression-relances > :not(#relances-impression) { display: none !important; }
+  body.impression-relances { background: #fff; }
+  body.impression-relances #relances-impression { display: block; color: #000; font-size: 9pt; }
+  #relances-impression h1 { font-size: 14pt; margin: 0 0 2pt; }
+  #relances-impression p { font-size: 8pt; color: #444; margin: 0 0 8pt; }
+  #relances-impression table { width: 100%; border-collapse: collapse; }
+  #relances-impression th, #relances-impression td { border-bottom: 1px solid #ccc; padding: 3pt 4pt; text-align: left; vertical-align: top; }
+  #relances-impression th { font-size: 7.5pt; text-transform: uppercase; color: #555; }
+  #relances-impression tr { page-break-inside: avoid; }
+}
 .appels-coche { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .appels-coche input { width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: var(--accent); }
 .appels-coche > span { display: flex; flex-direction: column; gap: 1px; font-size: var(--t-sm); }

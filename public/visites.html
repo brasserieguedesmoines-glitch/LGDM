@@ -157,7 +157,7 @@
         <h2>Clients à relancer en physique</h2>
         <p class="carte-soustitre">
           Les clients qu'on ne relance pas au téléphone : gros comptes, travail commercial,
-          présentation de gamme. Ajoutez-les à la main ou depuis la page Relances,
+          présentation de gamme. Ajoutez-les à la main ou depuis la liste « À relancer » de la prise de commande (bouton « Sur place »),
           notez le passage et programmez le suivant.
           <span id="mention-stockage">Liste conservée sur cet appareil.</span>
         </p>
@@ -261,7 +261,7 @@
     const el = document.getElementById('liste');
     if (!tous.length) {
       el.innerHTML = `<div class="vide-page">${ico('carte', { classe: 'ico' })}
-        <p>Aucun client à relancer en physique.<br>Ajoutez-le ci-dessus, ou depuis la page Relances avec le bouton « Y aller » sur la ligne du client.</p></div>`;
+        <p>Aucun client à relancer en physique.<br>Ajoutez-le ci-dessus, ou depuis la liste « À relancer » de la prise de commande avec le bouton « Sur place ».</p></div>`;
       return;
     }
 

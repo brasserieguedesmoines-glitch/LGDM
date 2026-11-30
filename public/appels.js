@@ -17,6 +17,14 @@
   const magasin = creerMagasin('appels', { surChangement: () => rendre() });
   let clients = null, apercu = null, voirPasses = false, annulation = null;
   let ouvert = (() => { try { return localStorage.getItem('lgdm-appels-ouvert') !== '0'; } catch { return true; } })();
+  // Deux sources pour le même panneau « À appeler » : la liste importée de la
+  // semaine, ou les clients à relancer calculés (ex-page Relances, intégrée ici
+  // en novembre 2026). L'ancienne adresse /relances.html ouvre « #relances ».
+  // null = pas encore choisi : la liste si elle existe, sinon les relances.
+  let source = (() => {
+    if (location.hash === '#relances') { ouvert = true; return 'relances'; }
+    try { return localStorage.getItem('lgdm-appels-source'); } catch { return null; }
+  })();
 
   const echap = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const fmtD = t => new Date(t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -175,20 +183,29 @@
   // --- Rendu ----------------------------------------------------------------
   function rendre() {
     const m = meta(), restants = aAppeler(), faits = passes(), total = restants.length + faits.length;
-    document.querySelector('main')?.classList.toggle('appels-actifs', !!total || !!apercu);
+    const src = source ?? (total ? 'liste' : 'relances');
+    document.querySelector('main')?.classList.toggle('appels-actifs', !!total || !!apercu || src === 'relances');
     if (apercu) return rendreApercu();
+    const nbRel = relances.nb();
+    const compte = src === 'relances' ? relances.resume()
+      : total ? `${restants.length} à appeler · ${faits.length} / ${total} passés` : '';
     const entete = `<div class="appels-tete">
         <button class="appels-titre" id="ap-plier" aria-expanded="${ouvert}">
-          <h2 id="titre-appels">Appels de la semaine</h2>
-          ${total ? `<span class="appels-compte">${restants.length} à appeler · ${faits.length} / ${total} passés</span>` : ''}
+          <h2 id="titre-appels">À appeler</h2>
+          ${compte ? `<span class="appels-compte">${compte}</span>` : ''}
         </button>
-        <span class="appels-actions">
+        ${src === 'liste' ? `<span class="appels-actions">
           <button class="bouton-petit" id="ap-importer">${total ? 'Nouvelle liste' : 'Importer'}</button>
           <button class="bouton-petit" id="ap-coller">Coller</button>
         </span>
-        <input type="file" id="ap-fichier" accept=".xlsx,.xls,.xlsm,.ods,.csv,.txt,.pdf" hidden>
-      </div>`;
+        <input type="file" id="ap-fichier" accept=".xlsx,.xls,.xlsm,.ods,.csv,.txt,.pdf" hidden>` : ''}
+      </div>`
+      + (ouvert ? `<div class="appels-sources" role="group" aria-label="Liste affichée">
+          <button type="button" data-source="liste" aria-pressed="${src === 'liste'}">Liste de la semaine${total ? ` (${restants.length})` : ''}</button>
+          <button type="button" data-source="relances" aria-pressed="${src === 'relances'}">À relancer${nbRel != null ? ` (${nbRel})` : ''}</button>
+        </div>` : '');
     if (!ouvert) { zone.innerHTML = entete; brancherTete(); return; }
+    if (src === 'relances') { zone.innerHTML = entete; brancherTete(); relances.rendreDans(zone); return; }
     if (!total) {
       zone.innerHTML = entete + `<p class="carte-soustitre">Facultatif : importez la liste d'appels de la semaine
         (Excel, CSV, PDF, ou copier-coller). Chaque client se retire de la liste quand l'appel est passé ou qu'il a commandé.</p>`;
@@ -250,7 +267,14 @@
       ouvert = !ouvert; try { localStorage.setItem('lgdm-appels-ouvert', ouvert ? '1' : '0'); } catch {}
       rendre();
     });
+    zone.querySelectorAll('[data-source]').forEach(b => b.addEventListener('click', () => {
+      source = b.dataset.source;
+      try { localStorage.setItem('lgdm-appels-source', source); } catch {}
+      if (source === 'relances') relances.afficher();
+      rendre();
+    }));
     const fichier = zone.querySelector('#ap-fichier');
+    if (!fichier) return;   // source « À relancer » : ni import ni collage
     zone.querySelector('#ap-importer').addEventListener('click', () => fichier.click());
     fichier.addEventListener('change', async () => {
       const f = fichier.files[0]; if (!f) return;
@@ -380,14 +404,223 @@
     magasin.enregistrer(annulation.avant); annulation = null; rendre();
   }
 
+  // ===========================================================================
+  //  « À relancer » : clients dont la commande habituelle est attendue
+  // ===========================================================================
+  // Analyse des habitudes de commande calculée par le serveur (/api/relances),
+  // reprise de l'ancienne page Relances : priorités, écarter la semaine,
+  // ne plus proposer, relancer en personne (page Y aller), CSV, impression.
+  // Les écarts sont partagés avec l'équipe (espace « relances »).
+  const LIB_PRIO = { urgent: 'Urgent', cette_semaine: 'Cette semaine', a_surveiller: 'À surveiller', pas_prioritaire: 'Pas prioritaire' };
+  const relances = (() => {
+    // Sur téléphone le panneau passe au-dessus du formulaire : liste plus courte.
+    const LIMITE = window.estMobile?.() ? 6 : 15;
+    let analyse = null, erreur = null, majEnCours = false, majEchec = null, affichee = false, limite = LIMITE;
+    let filtre = (() => { try { return localStorage.getItem('lgdm-relances-filtre') || 'tous'; } catch { return 'tous'; } })();
+    const redessiner = () => { if ((source ?? (appels().length ? 'liste' : 'relances')) === 'relances') rendre(); else majCompteSeul(); };
+    // Jusqu'en novembre 2026 le partage des écarts échouait : chaque poste
+    // renvoie une fois ceux qu'il avait gardés en local.
+    const ecartes = creerMagasin('relances', { surChangement: redessiner, reprendreUneFois: '2026-11' });
+    const visites = creerMagasin('visites');
+
+    // Semaine ISO : un écart vaut jusqu'au lundi suivant, sans ménage à faire.
+    function semaineISO(d = new Date()) {
+      const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+      const debut = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+      return `${t.getUTCFullYear()}-S${String(Math.ceil(((t - debut) / 86400000 + 1) / 7)).padStart(2, '0')}`;
+    }
+    const cleEcart = id => `${semaineISO()}-${id}`;
+    const cleExclu = id => `perm-${id}`;
+    const ecartesSemaine = () => ecartes.tout().filter(e => e.semaine === semaineISO());
+    const exclusDurables = () => ecartes.tout().filter(e => e.permanent);
+    const estEcarte = c => ecartes.tout().some(e => e.id === cleEcart(c.idClient) || e.id === cleExclu(c.idClient));
+    const visibles = () => (analyse?.clients ?? []).filter(c => !estEcarte(c));
+    const ecarter = (c, motif) => ecartes.enregistrer({ id: cleEcart(c.idClient), semaine: semaineISO(), idClient: c.idClient, nom: c.nom, masqueLe: Date.now(), ...(motif ? { motif } : {}) });
+    function exclure(c) {
+      ecartes.enregistrer({ id: cleExclu(c.idClient), permanent: true, idClient: c.idClient, nom: c.nom, exclusLe: Date.now() });
+      if (ecartes.tout().some(e => e.id === cleEcart(c.idClient))) ecartes.supprimer(cleEcart(c.idClient));
+    }
+    // Les gros comptes se relancent mieux en personne : le client passe dans
+    // la page Y aller avec le contexte de l'analyse, et sort de cette liste.
+    function versVisite(c) {
+      const deja = visites.tout().some(v => (c.idClient && v.idClient === c.idClient) || v.nom.toLowerCase() === c.nom.toLowerCase());
+      if (!deja) visites.enregistrer({ id: Date.now(), nom: c.nom, idClient: c.idClient ?? null, note: 'Relance commerciale en physique',
+        prochaine: null, derniereVisite: null, ajouteLe: Date.now(),
+        contexte: { derniereCommande: c.dateDerniereCommande ?? null, nbCommandes: c.nbCommandes ?? null, montantMoyenHT: c.montantMoyenHT ?? null, priorite: c.priorite ?? null } });
+      ecarter(c);
+    }
+
+    async function lire(url) {
+      const r = await fetch(url);
+      const brut = await r.text();
+      let d; try { d = JSON.parse(brut); } catch { throw new Error(r.status === 504 ? 'délai dépassé côté serveur' : `HTTP ${r.status}`); }
+      if (d.error) throw new Error(d.error);
+      return d;
+    }
+    // Lecture de la dernière analyse (gardée par le serveur) ; si elle a plus de
+    // 30 min et que la liste est à l'écran, un recalcul la remplace à son arrivée.
+    async function charger() {
+      try { analyse = await lire('/api/relances'); erreur = null; } catch (e) { erreur = e.message; }
+      if (analyse?.perime && affichee) recalculer();
+      redessiner();
+    }
+    async function recalculer() {
+      if (majEnCours) return;
+      majEnCours = true; majEchec = null; redessiner();
+      try { analyse = await lire('/api/relances?recalcul=' + Date.now()); erreur = null; }
+      catch (e) { majEchec = e.message; }
+      majEnCours = false; redessiner();
+    }
+    // Chargée seulement quand la liste est montrée : à froid, le calcul occupe
+    // EasyBeer une minute, il ne doit pas ralentir une simple prise de commande.
+    function afficher() { if (affichee) return; affichee = true; charger(); }
+
+    const jourCourt = d => { if (!d) return '—'; const [y, m, j] = d.split('-'); return `${j}/${m}/${y}`; };
+    const euros = n => n ? Math.round(n).toLocaleString('fr-FR') + ' € HT' : '';
+    function ecart(c) {
+      if (c.joursRetard == null) return '';
+      return c.joursRetard > 0 ? `<span class="retard">+${c.joursRetard} j de retard</span>` : `attendue dans ${-c.joursRetard} j`;
+    }
+    function ligneRelance(c) {
+      const infos = [`dern. cde ${jourCourt(c.dateDerniereCommande)}`, c.frequenceMoyenneJours != null ? `tous les ${c.frequenceMoyenneJours} j` : '', ecart(c)].filter(Boolean).join(' · ');
+      const detail = [`${c.nbCommandes} commandes`, euros(c.montantMoyenHT) && `panier moyen ${euros(c.montantMoyenHT)}`,
+        echap((c.produitsHabituels ?? []).join(', '))].filter(Boolean).join(' · ');
+      return `<li data-rel="${echap(c.idClient)}">
+        <div class="appels-qui"><b>${echap(c.nom)} <span class="badge ${echap(c.priorite)}">${LIB_PRIO[c.priorite] ?? ''}</span></b>
+          <span class="appels-meta">${infos}</span>
+          <span class="appels-meta">${detail}</span></div>
+        <div class="appels-btns relances-btns">
+          <button class="bouton-petit principal" data-rel-a="commander">Commander</button>
+          <button class="bouton-petit" data-rel-a="visite" title="Le relancer en personne : il passe dans la page Y aller">Sur place</button>
+          <button class="bouton-petit" data-rel-a="exclure" title="Ne plus le proposer, jusqu'à réintégration">Ne plus proposer</button>
+          <button class="bouton-petit ok" data-rel-a="ecarter" title="Relance faite : retiré de la liste jusqu'à lundi" aria-label="Relancé">${ico('check')}</button>
+        </div></li>`;
+    }
+    function rendreEcartes() {
+      const liste = [...ecartesSemaine().map(e => ({ ...e, type: 'semaine' })), ...exclusDurables().map(e => ({ ...e, type: 'durable' }))]
+        .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+      if (!liste.length) return '<p class="carte-soustitre">Aucun client écarté.</p>';
+      const nbSem = ecartesSemaine().length;
+      return (nbSem ? `<button class="bouton-lien" id="rel-reafficher">Réafficher les ${nbSem} écartés de cette semaine</button>` : '')
+        + `<ul class="appels-liste passes">${liste.map(e => `<li data-ecart="${echap(e.id)}"><div class="appels-qui"><b>${echap(e.nom)}</b>
+          <span class="appels-meta">${e.type === 'semaine' ? `écarté cette semaine, le ${new Date(e.masqueLe).toLocaleDateString('fr-FR')}${e.motif === 'commande' ? ' (a commandé)' : ''}`
+            : `ne plus proposer, depuis le ${new Date(e.exclusLe).toLocaleDateString('fr-FR')}`}</span></div>
+          <div class="appels-btns"><button class="bouton-petit" data-reintegrer>Réintégrer</button></div></li>`).join('')}</ul>`;
+    }
+
+    function rendreDans(el) {
+      const vue = document.createElement('div');
+      vue.className = 'relances-vue';
+      el.appendChild(vue);
+      if (!affichee) setTimeout(afficher);
+      if (!analyse && erreur) {
+        vue.appendChild(blocErreur('Analyse des relances indisponible', erreur, { reessayer: () => { erreur = null; rendre(); charger(); } }));
+        return;
+      }
+      if (!analyse) { vue.innerHTML = '<p class="carte-soustitre"><span class="loader"></span> Chargement de l’analyse… (jusqu’à 2 min la première fois)</p>'; return; }
+      const vis = visibles();
+      const nb = p => vis.filter(c => c.priorite === p).length;
+      const nbEcartes = ecartesSemaine().length + exclusDurables().length;
+      const liste = filtre === 'tous' ? vis : vis.filter(c => c.priorite === filtre);
+      vue.innerHTML = `<div class="relances-filtre"><label for="rel-filtre">Afficher</label>
+          <select id="rel-filtre">
+            <option value="tous">Toutes priorités (${vis.length})</option>
+            ${Object.entries(LIB_PRIO).map(([k, v]) => `<option value="${k}">${v} (${nb(k)})</option>`).join('')}
+            <option value="ecartes">Écartés (${nbEcartes})</option>
+          </select></div>
+        <p class="appels-meta">Analyse du ${new Date(analyse.generePour).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
+          + (majEnCours ? ' · mise à jour en cours…' : '')
+          + (majEchec ? ` · mise à jour impossible (${echap(majEchec)}), analyse précédente affichée` : '')
+          + (analyse.nbInactifsExclus ? ` · ${analyse.nbInactifsExclus} client(s) désactivé(s) dans EasyBeer exclus` : '') + '</p>'
+        + (filtre === 'ecartes' ? rendreEcartes()
+          : `<ul class="appels-liste">${liste.slice(0, limite).map(ligneRelance).join('')
+              || `<li class="appels-fini">${vis.length ? 'Aucun client dans cette priorité.' : 'Tous les clients ont été relancés cette semaine.'}</li>`}</ul>`
+            + (liste.length > limite ? `<button class="bouton-lien" id="rel-plus">Afficher les ${liste.length - limite} suivants</button>` : ''))
+        + `<div class="relances-pied"><button class="bouton-lien" id="rel-csv">Export CSV</button><button class="bouton-lien" id="rel-imprimer">Imprimer</button></div>`;
+      vue.querySelector('#rel-filtre').value = filtre;
+      vue.querySelector('#rel-filtre').addEventListener('change', e => {
+        filtre = e.target.value; limite = LIMITE;
+        try { localStorage.setItem('lgdm-relances-filtre', filtre); } catch {}
+        rendre();
+      });
+      vue.querySelector('#rel-plus')?.addEventListener('click', () => { limite += 30; rendre(); });
+      vue.querySelector('#rel-reafficher')?.addEventListener('click', () => ecartesSemaine().forEach(e => ecartes.supprimer(e.id)));
+      vue.querySelectorAll('[data-reintegrer]').forEach(b => b.addEventListener('click', () => ecartes.supprimer(b.closest('[data-ecart]').dataset.ecart)));
+      vue.querySelectorAll('[data-rel-a]').forEach(b => b.addEventListener('click', async () => {
+        const c = analyse.clients.find(x => String(x.idClient) === b.closest('[data-rel]').dataset.rel); if (!c) return;
+        const a = b.dataset.relA;
+        if (a === 'commander') { if (!await window.selectionnerClient?.(c.idClient)) alert('Client introuvable dans la liste de la prise de commande.'); }
+        else if (a === 'ecarter') ecarter(c);
+        else if (a === 'visite') versVisite(c);
+        else if (a === 'exclure' && confirm(`Ne plus proposer ${c.nom} dans les relances ?\n\nVous pourrez le réintégrer depuis « Écartés ».`)) exclure(c);
+      }));
+      vue.querySelector('#rel-csv').addEventListener('click', exporterCSV);
+      vue.querySelector('#rel-imprimer').addEventListener('click', imprimer);
+    }
+
+    const listeFiltree = () => filtre === 'tous' ? visibles() : filtre === 'ecartes' ? [] : visibles().filter(c => c.priorite === filtre);
+    const libFiltre = () => filtre === 'tous' ? 'toutes priorités' : (LIB_PRIO[filtre] ?? 'écartés');
+    // CSV ouvrable dans Excel : BOM UTF-8 et séparateur « ; »
+    function exporterCSV() {
+      const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lignes = listeFiltree().map(c => [LIB_PRIO[c.priorite], c.nom, c.nbCommandes, jourCourt(c.dateDerniereCommande), c.frequenceMoyenneJours ?? '',
+        jourCourt(c.dateProchaineEstimee), c.joursRetard ?? '', c.volumeMoyen ?? '', c.montantMoyenHT ?? '', (c.produitsHabituels ?? []).join(' | ')].map(q).join(';'));
+      const csv = '﻿' + [['Priorité', 'Client', 'Nb commandes', 'Dernière commande', 'Fréquence (j)', 'Prochaine estimée', 'Écart (j)',
+        'Volume moyen', 'Montant moyen HT', 'Produits habituels'].map(q).join(';'), ...lignes].join('\r\n');
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      const lien = Object.assign(document.createElement('a'), { href: url, download: `relances-${filtre}-${new Date().toISOString().slice(0, 10)}.csv` });
+      document.body.appendChild(lien); lien.click(); lien.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    // Impression de la liste seule (feuille d'appels), avec une case « fait »
+    function imprimer() {
+      let feuille = document.getElementById('relances-impression');
+      if (!feuille) { feuille = document.createElement('div'); feuille.id = 'relances-impression'; document.body.appendChild(feuille); }
+      const l = listeFiltree();
+      feuille.innerHTML = `<h1>Clients à relancer — ${libFiltre()}</h1>
+        <p>${l.length} client(s) · Le Gué des Moines · édité le ${new Date().toLocaleDateString('fr-FR')} · analyse du ${new Date(analyse?.generePour).toLocaleString('fr-FR')}</p>
+        <table><thead><tr><th>Priorité</th><th>Client</th><th>Dernière cde</th><th>Fréquence</th><th>Prochaine</th><th>Écart</th><th>Montant moy. HT</th><th>Produits habituels</th><th>Fait</th></tr></thead>
+        <tbody>${l.map(c => `<tr><td>${LIB_PRIO[c.priorite]}</td><td><b>${echap(c.nom)}</b></td><td>${jourCourt(c.dateDerniereCommande)}</td>
+          <td>${c.frequenceMoyenneJours != null ? c.frequenceMoyenneJours + ' j' : '—'}</td><td>${jourCourt(c.dateProchaineEstimee)}</td>
+          <td>${c.joursRetard == null ? '—' : c.joursRetard > 0 ? `+${c.joursRetard} j` : `dans ${-c.joursRetard} j`}</td>
+          <td>${euros(c.montantMoyenHT) || '—'}</td><td>${echap((c.produitsHabituels ?? []).join(', '))}</td><td>☐</td></tr>`).join('')}</tbody></table>`;
+      document.body.classList.add('impression-relances');
+      window.addEventListener('afterprint', () => document.body.classList.remove('impression-relances'), { once: true });
+      window.print();
+    }
+
+    // Compteur de l'onglet quand la liste importée est à l'écran
+    function majCompteSeul() {
+      const b = zone.querySelector('[data-source="relances"]');
+      if (b && nb() != null) b.textContent = `À relancer (${nb()})`;
+    }
+    const nb = () => analyse ? visibles().length : null;
+    function resume() {
+      if (!analyse) return erreur ? 'analyse indisponible' : 'analyse en cours de chargement…';
+      const v = visibles(), urg = v.filter(c => c.priorite === 'urgent').length, sem = v.filter(c => c.priorite === 'cette_semaine').length;
+      return `${urg} urgent(s) · ${sem} cette semaine · ${v.length} au total`;
+    }
+    // Une commande passée vaut relance faite : le client sort de la liste
+    // jusqu'à lundi (réintégrable depuis « Écartés »).
+    function commandePassee(idClient) {
+      const c = analyse?.clients.find(x => String(x.idClient) === String(idClient));
+      if (c && !estEcarte(c)) ecarter(c, 'commande');
+    }
+
+    return { charger, afficher, rendreDans, nb, resume, commandePassee, demarrer: () => { ecartes.charger(); ecartes.suivre(); visites.charger(); } };
+  })();
+
   // Appelé par la prise de commande après un envoi (ou une mise en attente).
   window.appels = {
     commandePassee(idClient) {
       const a = aAppeler().find(x => String(x.idClient) === String(idClient));
       if (a) marquer(a, 'commande');
+      relances.commandePassee(idClient);
     },
   };
 
+  relances.demarrer();
   rendre();
   magasin.charger().then(rendre);
   magasin.suivre(30_000);
