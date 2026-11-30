@@ -12,12 +12,13 @@
 
    Extérieur (page 1)          Intérieur (page 2)
    ┌───────┬────────┬────────┐  ┌────────┬────────┬───────┐
-   │ rabat │  dos   │ couver-│  │ gamme  │ gamme  │ grille│
-   │histoire│commander│ ture  │  │  1/2   │  2/2   │tarifs │
+   │ rabat │  dos   │ couver-│  │4 bières│ grille │4 bières│
+   │histoire│commander│ ture  │  │ →      │ tarifs │      ← │
    │ 97 mm │ 100 mm │ 100 mm │  │ 100 mm │ 100 mm │ 97 mm │
    └───────┴────────┴────────┘  └────────┴────────┴───────┘
-   À l'ouverture : couverture → histoire + gamme 1/2 → tout l'intérieur
-   (la gamme et la grille côte à côte).
+   À l'ouverture : couverture → histoire + 4 premières bières → tout
+   l'intérieur : les grandes bouteilles entrent par les bords de la feuille
+   et pointent vers la grille, au centre.
    Données : donnees.js (communes avec la grille A4 et le flyer).
    ===================================================================== */
 @font-face{ font-family:'Anton'; src:url(assets/fonts/Anton-latin.woff2) format('woff2'); font-weight:400 }
@@ -90,12 +91,16 @@ body{ font-family:var(--texte); color:var(--encre); -webkit-print-color-adjust:e
 .sous-titre{ margin-top:1mm; font:500 7pt/1.3 var(--texte); color:var(--encre2); flex:none }
 .liste-gamme{ flex:1; display:flex; flex-direction:column; justify-content:space-between; gap:3mm; margin-top:4mm; min-height:0 }
 .liste-gamme.sans-titre{ margin-top:var(--decalage-titre, 19mm) }   /* aligné sur le volet de gauche */
-/* Bouteilles couchées, goulot vers la droite, alignées en colonne à gauche */
-/* La bouteille mord sur la marge gauche (4 mm du bord) pour laisser la largeur au texte */
-.biere{ --L:var(--l-bouteille, 50mm); display:grid; grid-template-columns:calc(var(--L) - 4mm) 1fr; gap:4mm; align-items:center; min-height:0 }
-.biere .bouteille{ position:relative; width:var(--L); height:calc(var(--L) * 214 / 720); margin-left:-4mm }
+/* Grandes bouteilles couchées qui entrent par le bord de la feuille (le culot
+   est un peu coupé, 3 mm), goulot vers la grille au centre. À droite, en miroir. */
+.biere{ --L:var(--l-bouteille, 60mm); --entree:11mm;   /* 8 mm de marge + 3 mm coupés au bord */
+  display:grid; grid-template-columns:calc(var(--L) - var(--entree)) 1fr; gap:3mm; align-items:center; min-height:0 }
+.biere .bouteille{ position:relative; width:var(--L); height:calc(var(--L) * 214 / 720); margin-left:calc(-1 * var(--entree)) }
 .biere .bouteille img{ position:absolute; left:50%; top:50%; width:calc(var(--L) * 214 / 720); height:var(--L);
   transform:translate(-50%, -50%) rotate(90deg); filter:drop-shadow(0 0 0.8mm rgba(0,0,0,.18)) }
+.miroir .biere{ grid-template-columns:1fr calc(var(--L) - var(--entree)) }
+.miroir .biere .bouteille{ order:2; margin-left:0; margin-right:calc(-1 * var(--entree)) }
+.miroir .biere .bouteille img{ transform:translate(-50%, -50%) rotate(-90deg) }
 .biere .bouteille .absent{ position:absolute; inset:0; border:0.3mm dashed var(--filet); border-radius:1.2mm }
 .biere h3{ display:flex; align-items:center; gap:1.6mm; font:400 var(--t-nom, 14pt)/1.1 var(--display); letter-spacing:.02em; text-transform:uppercase }
 .biere .style{ margin-top:0.8mm; font:600 7pt/1.3 var(--texte) }
@@ -169,9 +174,6 @@ table.tarif{ width:100%; border-collapse:collapse; margin-top:4mm; font-size:7.4
     <p class="sous-titre" data-formats></p>
     <div class="liste-gamme" id="gamme-1"></div>
   </div>
-  <div class="volet">
-    <div class="liste-gamme sans-titre" id="gamme-2"></div>
-  </div>
   <div class="volet grille" id="volet-grille">
     <h2 class="volet-titre display">Grille tarifaire <span>GMS</span></h2>
     <p class="sous-titre">Prix hors taxes par bouteille</p>
@@ -179,13 +181,16 @@ table.tarif{ width:100%; border-collapse:collapse; margin-top:4mm; font-size:7.4
     <p class="conditions" data-conditions></p>
     <div class="commander">Commandes<b class="num" data-tel></b><span data-mail></span></div>
   </div>
+  <div class="volet miroir">
+    <div class="liste-gamme sans-titre" id="gamme-2"></div>
+  </div>
 </section>
 
 <script src="donnees.js"></script>
 <script>
 const echap = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[c]);
 const euro = n => n.toLocaleString("fr-FR", { minimumFractionDigits:2, maximumFractionDigits:2 }) + " €";
-const deg  = n => n.toLocaleString("fr-FR", { maximumFractionDigits:1 }) + " % vol.";
+const deg  = n => n.toLocaleString("fr-FR", { maximumFractionDigits:1 }) + " %\u00A0vol.";
 const ean  = e => e ? `${e[0]}<i>${e.slice(1,7)}</i><i>${e.slice(7)}</i>` : "à venir";
 const formats = Object.keys(TARIFS);
 const photo = b => echap(b.photo ?? `assets/bottle_${b.id}.png`);
@@ -253,8 +258,8 @@ document.fonts.ready.then(() => {
     return [...el.querySelectorAll("*")].some(c => !c.closest(".sceau, .trop-plein") && c.getBoundingClientRect().bottom - haut > bas);
   };
   const volets = [l1.parentElement, l2.parentElement];
-  for (let lb = 50, td = 7.4, tn = 14; volets.some(deborde) && td > 5.9; lb -= 1.2, td -= 0.1, tn -= 0.3)
-    volets.forEach(v => { v.style.setProperty("--l-bouteille", Math.max(30, lb) + "mm"); v.style.setProperty("--t-desc", td.toFixed(1) + "pt"); v.style.setProperty("--t-nom", Math.max(10, tn).toFixed(1) + "pt"); });
+  for (let lb = 60, td = 7.4, tn = 14; volets.some(deborde) && td > 5.9; lb -= 1.2, td -= 0.1, tn -= 0.3)
+    volets.forEach(v => { v.style.setProperty("--l-bouteille", Math.max(42, lb) + "mm"); v.style.setProperty("--t-desc", td.toFixed(1) + "pt"); v.style.setProperty("--t-nom", Math.max(10, tn).toFixed(1) + "pt"); });
   const grille = document.getElementById("volet-grille");
   for (let h = 5.2, p = 2.6; deborde(grille) && h > 4; h -= 0.1, p = Math.max(1, p - 0.15)) {
     grille.style.setProperty("--h-ligne", h.toFixed(1) + "mm");

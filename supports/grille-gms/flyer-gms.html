@@ -155,7 +155,7 @@ table.tarif{ width:100%; border-collapse:collapse; font-size:7.4pt }
 <script>
 const echap = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[c]);
 const euro = n => n.toLocaleString("fr-FR", { minimumFractionDigits:2, maximumFractionDigits:2 }) + " €";
-const deg  = n => n.toLocaleString("fr-FR", { maximumFractionDigits:1 }) + " % vol.";
+const deg  = n => n.toLocaleString("fr-FR", { maximumFractionDigits:1 }) + " %\u00A0vol.";
 const ean  = e => e ? `${e[0]}<i>${e.slice(1,7)}</i><i>${e.slice(7)}</i>` : "à venir";
 const formats = Object.keys(TARIFS);
 const pastille = c => `<i style="--c:${c}"></i>`;
