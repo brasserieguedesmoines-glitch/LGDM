@@ -2221,25 +2221,49 @@ app.get('/api/bilan/produits', async (req, res) => {
 });
 
 // Fiche client : commandes (CA, fréquence, mois par mois) et produits achetés.
+// Plusieurs clients (?ids=12,34,56) forment un groupe — les magasins d'une même
+// enseigne, par exemple — dont les chiffres sont additionnés, avec le détail
+// par établissement.
 const bilanClientMemoire = new Map();
+const MAX_GROUPE = 30;
+// Ventes par produit d'un client sur une période, gardées 15 min : un groupe
+// demande une synthèse par client et par période (deux appels EasyBeer par
+// client), le même client revient souvent d'un groupe à l'autre.
+const ventesClientMemoire = new Map();
+async function ventesDuClient(periode, id, ttc) {
+  const cle = `${id}:${periode[0]}:${periode[1]}:${ttc ? 'ttc' : 'ht'}`;
+  const m = ventesClientMemoire.get(cle);
+  if (m && Date.now() - m.t < 15 * 60 * 1000) return m.produits;
+  const produits = await syntheseVentes(periode, id, ttc);
+  ventesClientMemoire.set(cle, { t: Date.now(), produits });
+  if (ventesClientMemoire.size > 600) ventesClientMemoire.delete(ventesClientMemoire.keys().next().value);
+  return produits;
+}
+
 app.get('/api/bilan/client', async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
-    const id = parseInt(req.query.id);
-    if (!Number.isInteger(id)) return res.status(400).json({ error: 'id client requis' });
+    const ids = [...new Set(String(req.query.ids ?? req.query.id ?? '').split(',').map(x => parseInt(x, 10)).filter(Number.isInteger))];
+    if (!ids.length) return res.status(400).json({ error: 'id client requis' });
+    if (ids.length > MAX_GROUPE) return res.status(400).json({ error: `Un groupe compte ${MAX_GROUPE} clients au plus.` });
+    const groupe = ids.length > 1;
+    const nomGroupe = String(req.query.nom ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
     const anneeCourante = new Date().getUTCFullYear();
     const annee = Math.min(anneeCourante, Math.max(2015, parseInt(req.query.annee) || anneeCourante));
     const mode = req.query.mode === 'complet' ? 'complet' : 'adate';
     const ttc = req.query.taxe === 'ttc';
-    const cle = `${id}:${annee}:${mode}:${ttc ? 'ttc' : 'ht'}`;
+    const cle = `${[...ids].sort((x, y) => x - y).join(',')}:${annee}:${mode}:${ttc ? 'ttc' : 'ht'}`;
+    // Le nom d'un groupe est celui que l'équipe lui a donné : appliqué à la réponse, pas au cache.
+    const envoyer = b => res.json(groupe ? { ...b, nom: nomGroupe || b.nom } : b);
     const m = bilanClientMemoire.get(cle);
-    if (req.query.frais === undefined && m && Date.now() - m.genere < 15 * 60 * 1000) return res.json(m);
+    if (req.query.frais === undefined && m && Date.now() - m.genere < 15 * 60 * 1000) return envoyer(m);
 
     const periode = periodesBilan(annee, mode);
     const toutes = await chargerCommandes(req, 120 * 1000);
-    const siennes = toutes.filter(c => c.client?.idClient === id && !c.estDevis && !c.estAnnulee && c.dateCreation)
+    const membresIds = new Set(ids);
+    const siennes = toutes.filter(c => membresIds.has(c.client?.idClient) && !c.estDevis && !c.estAnnulee && c.dateCreation)
       .sort((a, b) => b.dateCreation - a.dateCreation);
-    const dans = ([d, f]) => siennes.filter(c => c.dateCreation >= d && c.dateCreation < f);
+    const dans = ([d, f], l = siennes) => l.filter(c => c.dateCreation >= d && c.dateCreation < f);
     const resume = l => {
       const ca = Math.round(l.reduce((s, c) => s + montantCommande(c, ttc), 0) * 100) / 100;
       return { ca, commandes: l.length, panier: l.length ? Math.round(ca / l.length * 100) / 100 : 0 };
@@ -2254,27 +2278,40 @@ app.get('/api/bilan/client', async (req, res) => {
     const ecarts = dates.slice(1).map((t, i) => t - dates[i]).filter(x => x > 0);
     let ventes = null, erreurVentes = null;
     try {
-      const [pn, pn1] = [await syntheseVentes(periode.n, id, ttc), await syntheseVentes(periode.n1, id, ttc)];
+      // Une synthèse par client puis fusion : comparerVentes additionne les
+      // produits d'un même identifiant.
+      const pn = [], pn1 = [];
+      for (const id of ids) {
+        pn.push(...await ventesDuClient(periode.n, id, ttc));
+        pn1.push(...await ventesDuClient(periode.n1, id, ttc));
+      }
       ventes = comparerVentes(pn, pn1);
     } catch (e) { erreurVentes = e.message; }
-    await getAllClientsPartage().catch(() => {});
+    const liste = await getAllClientsPartage().catch(() => []);
     const types = await getTypesClient().catch(() => []);
-    const nom = siennes[0]?.client?.nom ?? (await getAllClientsPartage().catch(() => [])).find(c => c.id === id)?.nom ?? `Client ${id}`;
+    const nomDe = id => siennes.find(c => c.client?.idClient === id)?.client?.nom ?? liste.find(c => c.id === id)?.nom ?? `Client ${id}`;
+    const canalDe = id => canalParLibelleEtNom(types.find(t => t.idClientType === clientTypeMap.get(id))?.libelle, nomDe(id));
+    const membres = groupe ? ids.map(id => {
+      const l = siennes.filter(c => c.client?.idClient === id);
+      return { id, nom: nomDe(id), canal: canalDe(id), n: resume(dans(periode.n, l)), n1: resume(dans(periode.n1, l)), derniere: l[0]?.dateCreation ?? null };
+    }).sort((a, b) => b.n.ca - a.n.ca || b.n1.ca - a.n1.ca) : null;
     const b = {
-      id, nom, annee, mode, genere: Date.now(), taxe: ttc ? 'ttc' : 'ht',
+      id: ids[0], ids, groupe, membres,
+      nom: groupe ? `Groupe de ${ids.length} clients` : nomDe(ids[0]),
+      annee, mode, genere: Date.now(), taxe: ttc ? 'ttc' : 'ht',
       ttcEstimes: ttc ? siennes.filter(c => !ttcConnu(c) && c.dateCreation >= periode.n1[0]).length : 0,
-      canal: canalParLibelleEtNom(types.find(t => t.idClientType === clientTypeMap.get(id))?.libelle, nom),
+      canal: groupe ? [...new Set(membres.map(x => x.canal))].join(', ') : canalDe(ids[0]),
       periode: { n: [periode.n[0], periode.n[1] - 1], n1: [periode.n1[0], periode.n1[1] - 1] },
       commandes: { n: resume(dans(periode.n)), n1: resume(dans(periode.n1)) },
       premiere: dates[0] ?? null, derniere: dates.at(-1) ?? null, nbTotal: siennes.length,
       frequenceJours: ecarts.length >= 2 ? Math.round(ecarts.reduce((s, x) => s + x, 0) / ecarts.length / 86400000) : null,
       mois: mois.map(x => ({ ...x, n: Date.UTC(annee, x.mois, 1) > Date.now() ? null : Math.round(x.n), n1: Math.round(x.n1) })),
       dernieres: siennes.slice(0, 12).map(c => ({ numero: c.numero, date: c.dateCreation, totalHT: montantCommande(c, ttc),
-        etat: c.estLivree ? 'livrée' : c.etat?.libelle ?? '' })),
+        etat: c.estLivree ? 'livrée' : c.etat?.libelle ?? '', ...(groupe ? { client: c.client?.nom ?? '' } : {}) })),
       ventes, erreurVentes,
     };
     bilanClientMemoire.set(cle, b);
-    res.json(b);
+    envoyer(b);
   } catch (err) {
     console.error('GET /api/bilan/client', err.message);
     res.status(err.status === 401 ? 502 : err.status ?? 502).json({ error: err.message });
@@ -2558,7 +2595,8 @@ monterProspection(app, { easybeerGet, easybeerPost });
 // Sans magasin configuré, les routes répondent « non configuré » et le
 // navigateur retombe sur son stockage local : aucune régression.
 
-const ESPACES = new Set(['prospects', 'ruptures', 'relances', 'visites', 'reports', 'reportings', 'appels']);
+// « groupes » : groupes de clients enregistrés dans Bilan › Fiche client (ex. une enseigne).
+const ESPACES = new Set(['prospects', 'ruptures', 'relances', 'visites', 'reports', 'reportings', 'appels', 'groupes']);
 const REDIS_URL = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL ?? '';
 const REDIS_TOKEN = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN ?? '';
 const redisActif = () => !!(REDIS_URL && REDIS_TOKEN);

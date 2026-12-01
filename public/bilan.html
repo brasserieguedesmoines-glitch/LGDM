@@ -13,6 +13,7 @@
   <script src="icons.js"></script>
   <script src="ui.js"></script>
   <script src="shell.js"></script>
+  <script src="donnees.js"></script>
   <style>
     /* Années : une seule teinte, l'année précédente plus claire (validé ordinal,
        clair et sombre). Le même codage sert à tous les graphiques de la page. */
@@ -94,6 +95,24 @@
     .fiche-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: var(--e3); }
     .fiche-tete h2 { font-size: var(--t-xl); }
     .fiche-tete span { font-size: var(--t-sm); color: var(--texte-2); }
+    /* Fiche : plusieurs clients forment un groupe (ex. les magasins d'une enseigne) */
+    .resultats-fiche button.tous { justify-content: flex-start; font-weight: 600; color: var(--accent-texte); background: var(--surface-2); }
+    .selection-fiche { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); margin-bottom: var(--e3); }
+    .selection-fiche:empty, .groupes-fiche:empty { display: none; }
+    .puce-client { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 11px; border-radius: var(--r-full);
+      border: 1px solid var(--bordure-forte); background: var(--surface); font-size: var(--t-sm); }
+    .puce-client button { width: 26px; min-height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--texte-3); cursor: pointer; }
+    .puce-client button:hover { background: var(--surface-3); color: var(--texte); }
+    .enregistrer-groupe { display: flex; flex-wrap: wrap; gap: var(--e2); align-items: center; flex-basis: 100%; }
+    .enregistrer-groupe input { width: auto; flex: 0 1 260px; min-height: 36px; }
+    .enregistrer-groupe .mini { font-size: var(--t-xs); color: var(--texte-3); }
+    .groupes-fiche { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); margin-bottom: var(--e4); font-size: var(--t-sm); color: var(--texte-2); }
+    .groupe-enr { display: inline-flex; align-items: center; border: 1px solid var(--bordure-forte); border-radius: var(--r-full); background: var(--surface); }
+    .groupe-enr button { border: 0; background: none; cursor: pointer; min-height: 32px; color: var(--texte); font-size: var(--t-sm); }
+    .groupe-enr .ouvrir { padding: 0 6px 0 12px; font-weight: 600; }
+    .groupe-enr .ouvrir small { color: var(--texte-3); font-weight: 500; margin-left: 4px; }
+    .groupe-enr .suppr { width: 30px; padding: 0; color: var(--texte-3); border-radius: 50%; }
+    .groupe-enr[aria-current="true"] { border-color: var(--accent); background: var(--accent-doux); }
     .note-source { font-size: var(--t-xs); color: var(--texte-3); margin: -6px 0 var(--e3); }
     .outils-table { display: flex; gap: var(--e2); flex-wrap: wrap; margin-bottom: var(--e2); }
     .outils-table select { width: auto; }
@@ -134,12 +153,15 @@
     <div id="vue-clients"><div id="contenu"></div></div>
     <div id="vue-produits" hidden></div>
     <div id="vue-fiche" hidden>
+      <div class="groupes-fiche" id="f-groupes"></div>
       <div class="recherche-fiche">
-        <label for="f-client">Client</label>
-        <input type="search" id="f-client" placeholder="Rechercher un client (nom, ville…)" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="f-client-res">
+        <label for="f-client">Client ou groupe de clients</label>
+        <input type="search" id="f-client" placeholder="Rechercher un client (nom, ville…), ex. Auchan" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="f-client-res">
         <div id="f-client-res" class="resultats-fiche" role="listbox" hidden></div>
       </div>
-      <div id="fiche-contenu"><div class="vide">Recherchez un client pour afficher son bilan personnalisé : chiffre d'affaires, commandes, produits achetés, comparés à l'an dernier.</div></div>
+      <div class="selection-fiche" id="f-selection" aria-live="polite"></div>
+      <div id="fiche-contenu"><div class="vide">Recherchez un client pour afficher son bilan personnalisé : chiffre d'affaires, commandes, produits achetés, comparés à l'an dernier.<br>
+        Ajoutez-en plusieurs (par exemple tous les magasins Auchan) pour le bilan d'un groupe, que vous pouvez enregistrer.</div></div>
     </div>
   </main>
 
@@ -373,11 +395,16 @@
 
     function lireHash() {
       const h = new URLSearchParams(location.hash.slice(1));
-      return { o: ['produits', 'fiche'].includes(h.get('o')) ? h.get('o') : 'clients', client: h.get('client') };
+      // « client » (un seul) : anciens liens, toujours acceptés
+      const ids = (h.get('clients') ?? h.get('client') ?? '').split(',').map(Number).filter(Number.isInteger).filter(Boolean);
+      return { o: ['produits', 'fiche'].includes(h.get('o')) ? h.get('o') : 'clients', ids, groupe: h.get('groupe'), nom: h.get('nom') };
     }
     function ecrireHash(extra = {}) {
       const h = new URLSearchParams({ o: onglet, ...extra });
-      if (onglet === 'fiche' && F && !extra.client) h.set('client', F.id);
+      if (onglet === 'fiche' && selection.length && !extra.clients) {
+        h.set('clients', selection.map(c => c.id).join(','));
+        if (groupeCourant) { h.set('groupe', groupeCourant.id); h.set('nom', groupeCourant.nom); }
+      }
       history.replaceState(null, '', '#' + h);
     }
 
@@ -392,7 +419,7 @@
       if (o === 'produits') { if (P && clePv === JSON.stringify(parametres())) rendrePortee(P, 'produits'); else chargerProduits(); }
       if (o === 'fiche') {
         const p = parametres();
-        if (F && (String(F.annee) !== String(p.annee) || F.mode !== p.mode || F.taxe !== p.taxe)) chargerFiche(F.id);
+        if (F && (String(F.annee) !== String(p.annee) || F.mode !== p.mode || F.taxe !== p.taxe)) chargerFiche();
         else if (F) rendrePortee(F, 'fiche'); else $('portee').textContent = '';
       }
     }
@@ -550,12 +577,23 @@
       if (!clientsListe) clientsListe = await lireJSON('/api/clients').catch(() => []);
       return clientsListe;
     }
+    // Sélection : un client, ou plusieurs qui forment un groupe (les magasins
+    // d'une même enseigne, par exemple). Les groupes enregistrés sont partagés
+    // avec l'équipe (espace « groupes » de la base partagée).
+    const MAX_GROUPE = 30;
+    let selection = [], groupeCourant = null, trouves = [];
+    const groupes = creerMagasin('groupes', { surChangement: () => rendreSelection() });
+    groupes.charger(); groupes.suivre();
+
     $('f-client').addEventListener('input', async () => {
       const q = normTxt($('f-client').value.trim()), res = $('f-client-res');
       if (q.length < 2) { res.hidden = true; return; }
-      const l = (await chargerListeClients()).filter(c => normTxt(c.nom).includes(q)).slice(0, 12);
-      res.innerHTML = l.length ? l.map(c => `<button role="option" data-id="${c.id}">${echap(c.nom)}<small>${echap(c.canal ?? '')}</small></button>`).join('')
-        : '<button disabled>Aucun client trouvé</button>';
+      const deja = new Set(selection.map(c => c.id));
+      trouves = (await chargerListeClients()).filter(c => normTxt(c.nom).includes(q) && !deja.has(c.id));
+      const l = trouves.slice(0, 12);
+      res.innerHTML = !l.length ? '<button disabled>Aucun autre client trouvé</button>'
+        : (trouves.length > 1 ? `<button class="tous" data-tous>Ajouter les ${Math.min(trouves.length, MAX_GROUPE - selection.length)} clients contenant « ${echap($('f-client').value.trim())} »</button>` : '')
+          + l.map(c => `<button role="option" data-id="${c.id}">${echap(c.nom)}<small>${echap(c.canal ?? '')}</small></button>`).join('');
       res.hidden = false; $('f-client').setAttribute('aria-expanded', 'true');
     });
     $('f-client').addEventListener('keydown', e => {
@@ -563,33 +601,103 @@
       if (e.key === 'Escape') $('f-client-res').hidden = true;
     });
     $('f-client-res').addEventListener('click', e => {
-      const b = e.target.closest('[data-id]'); if (!b) return;
+      const b = e.target.closest('[data-id], [data-tous]'); if (!b) return;
       $('f-client-res').hidden = true; $('f-client').setAttribute('aria-expanded', 'false');
-      $('f-client').value = b.firstChild.textContent;
-      chargerFiche(+b.dataset.id);
+      const ajout = b.dataset.tous !== undefined ? trouves : [trouves.find(c => c.id === +b.dataset.id)].filter(Boolean);
+      ajouter(ajout);
     });
     document.addEventListener('click', e => { if (!e.target.closest('.recherche-fiche')) $('f-client-res').hidden = true; });
 
-    async function chargerFiche(id, frais = false) {
-      if (!id) return;
-      ecrireHash({ client: id });
+    function ajouter(clients) {
+      const place = MAX_GROUPE - selection.length;
+      const deja = new Set(selection.map(c => c.id));
+      const nouveaux = clients.filter(c => !deja.has(c.id)).slice(0, place);
+      selection.push(...nouveaux.map(c => ({ id: c.id, nom: c.nom, canal: c.canal ?? '' })));
+      if (clients.length > place) alert(`Un groupe compte ${MAX_GROUPE} clients au plus : ${nouveaux.length} ajouté(s).`);
+      $('f-client').value = '';
+      chargerFiche();
+    }
+    function retirer(id) {
+      selection = selection.filter(c => c.id !== id);
+      if (!selection.length) groupeCourant = null;
+      chargerFiche();
+    }
+    const memesClients = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+
+    // Pastilles des clients choisis, enregistrement du groupe, groupes enregistrés
+    function rendreSelection() {
+      const enr = groupes.tout().slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+      $('f-groupes').innerHTML = enr.length ? `<span>Groupes enregistrés :</span>` + enr.map(g => `<span class="groupe-enr" aria-current="${groupeCourant?.id === g.id}">
+          <button class="ouvrir" data-ouvrir="${echap(g.id)}">${echap(g.nom)}<small>${g.ids.length}</small></button>
+          <button class="suppr" data-suppr="${echap(g.id)}" aria-label="Supprimer le groupe ${echap(g.nom)}" title="Supprimer le groupe (les clients ne sont pas touchés)">×</button></span>`).join('') : '';
+      const ids = selection.map(c => c.id);
+      const modifie = groupeCourant && !memesClients(ids, groupeCourant.ids);
+      $('f-selection').innerHTML = !selection.length ? '' : selection.map(c => `<span class="puce-client">${echap(c.nom)}
+          <button data-retirer="${c.id}" aria-label="Retirer ${echap(c.nom)}" title="Retirer du groupe">×</button></span>`).join('')
+        + (selection.length > 1 ? `<button class="bouton-lien" id="f-vider">Tout retirer</button>
+          <div class="enregistrer-groupe">
+            <label class="sr-only" for="f-nom-groupe">Nom du groupe</label>
+            <input type="text" id="f-nom-groupe" maxlength="80" placeholder="Nom du groupe, ex. Auchan" value="${echap(groupeCourant?.nom ?? '')}">
+            <button class="bouton" id="f-enregistrer">${groupeCourant ? (modifie ? 'Enregistrer les changements' : 'Renommer') : 'Enregistrer le groupe'}</button>
+            <span class="mini">${groupeCourant ? (modifie ? 'Clients modifiés depuis l’enregistrement.' : 'Groupe enregistré, partagé avec l’équipe.') : 'Pour le retrouver en un clic, partagé avec l’équipe.'}</span>
+          </div>` : '');
+    }
+    $('f-selection').addEventListener('click', e => {
+      const x = e.target.closest('[data-retirer]');
+      if (x) return retirer(+x.dataset.retirer);
+      if (e.target.closest('#f-vider')) { selection = []; groupeCourant = null; F = null; ecrireHash(); rendreSelection(); $('fiche-contenu').innerHTML = ''; $('b-csv').hidden = true; return; }
+      if (e.target.closest('#f-enregistrer')) {
+        const nom = $('f-nom-groupe').value.replace(/\s+/g, ' ').trim();
+        if (!nom) { $('f-nom-groupe').focus(); $('f-nom-groupe').placeholder = 'Donnez d’abord un nom au groupe'; return; }
+        const g = { id: groupeCourant?.id ?? 'g' + Date.now().toString(36), nom, ids: selection.map(c => c.id),
+          noms: selection.map(c => c.nom), creeLe: groupeCourant?.creeLe ?? Date.now(), modifieLe: Date.now() };
+        groupes.enregistrer(g);
+        groupeCourant = g; ecrireHash();
+        if (F) { F = { ...F, nom }; rendreFiche(); }
+        rendreSelection();
+      }
+    });
+    $('f-groupes').addEventListener('click', async e => {
+      const o = e.target.closest('[data-ouvrir]'), d = e.target.closest('[data-suppr]');
+      if (o) {
+        const g = groupes.tout().find(x => x.id === o.dataset.ouvrir); if (!g) return;
+        const liste = await chargerListeClients();
+        selection = g.ids.map((id, i) => { const c = liste.find(x => x.id === id); return { id, nom: c?.nom ?? g.noms?.[i] ?? `Client ${id}`, canal: c?.canal ?? '' }; });
+        groupeCourant = g;
+        chargerFiche();
+      }
+      if (d) {
+        const g = groupes.tout().find(x => x.id === d.dataset.suppr); if (!g) return;
+        if (!confirm(`Supprimer le groupe « ${g.nom} » pour toute l’équipe ?\n\nLes clients et leurs chiffres ne sont pas touchés.`)) return;
+        groupes.supprimer(g.id);
+        if (groupeCourant?.id === g.id) groupeCourant = null;
+        rendreSelection(); ecrireHash();
+      }
+    });
+
+    async function chargerFiche(frais = false) {
+      rendreSelection();
+      if (!selection.length) return;
+      ecrireHash();
       $('b-actualiser').disabled = true;
-      $('fiche-contenu').innerHTML = '<div class="vide"><span class="loader"></span> Bilan du client en cours…</div>';
-      const q = new URLSearchParams({ id, ...parametres() }); if (frais) q.set('frais', Date.now());
+      $('fiche-contenu').innerHTML = `<div class="vide"><span class="loader"></span> ${selection.length > 1 ? `Bilan du groupe (${selection.length} clients) en cours…` : 'Bilan du client en cours…'}</div>`;
+      const q = new URLSearchParams({ ids: selection.map(c => c.id).join(','), ...parametres() });
+      if (selection.length > 1 && groupeCourant) q.set('nom', groupeCourant.nom);
+      if (frais) q.set('frais', Date.now());
       try { F = await lireJSON('/api/bilan/client?' + q); rendreFiche(); }
-      catch (e) { $('fiche-contenu').replaceChildren(blocErreur('Bilan du client indisponible', e.message, { reessayer: () => chargerFiche(id, frais) })); }
+      catch (e) { $('fiche-contenu').replaceChildren(blocErreur(selection.length > 1 ? 'Bilan du groupe indisponible' : 'Bilan du client indisponible', e.message, { reessayer: () => chargerFiche(frais) })); }
       finally { $('b-actualiser').disabled = false; $('b-csv').hidden = !F; }
     }
 
     function rendreFiche() {
       if (onglet !== 'fiche' || !F) return;
       rendrePortee(F, 'fiche');
-      $('f-client').value = F.nom;
       const a = F.annee, C = F.commandes, V = F.ventes;
       const arretes = V ? V.produits.filter(p => p.n1.quantite && !p.n.quantite) : [];
       const nouveaux = V ? V.produits.filter(p => p.n.quantite && !p.n1.quantite) : [];
       $('fiche-contenu').innerHTML = `
         <div class="fiche-tete"><h2>${echap(F.nom)}</h2>
+          ${F.groupe ? `<span><b>${F.ids.length} établissements</b></span>` : ''}
           ${F.canal ? `<span>${echap(F.canal)}</span>` : ''}
           ${F.premiere ? `<span>client depuis ${fmtD(F.premiere)}</span>` : ''}
           ${F.derniere ? `<span>dernière commande le <b>${fmtD(F.derniere)}</b></span>` : '<span>aucune commande</span>'}
@@ -604,9 +712,14 @@
           <div class="carte-b"><h2>Chiffre d'affaires mensuel</h2><p class="sous">Années civiles complètes</p>
             ${legende(a)}<div class="zone-graph"><canvas id="gf-mois" role="img" aria-label="Chiffre d'affaires mensuel du client"></canvas></div></div>
           <div class="carte-b"><h2>Dernières commandes</h2>
-            ${F.dernieres.length ? `<ul class="liste-c">${F.dernieres.map(c => `<li><span>${fmtD(c.date)} · n° ${echap(c.numero)}<span class="canal">${echap(c.etat)}</span></span><span>${eur(c.totalHT)}</span></li>`).join('')}</ul>`
+            ${F.dernieres.length ? `<ul class="liste-c">${F.dernieres.map(c => `<li><span>${fmtD(c.date)} · n° ${echap(c.numero)}${c.client ? ` · ${echap(c.client)}` : ''}<span class="canal">${echap(c.etat)}</span></span><span>${eur(c.totalHT)}</span></li>`).join('')}</ul>`
               : '<p class="sous">Aucune commande.</p>'}</div>
         </div>
+        ${F.groupe ? `<div class="carte-b"><h2>Détail par établissement</h2><p class="sous">Chiffre d'affaires ${tx(F)} et commandes, comparés à la même période ${a - 1}</p>
+          <div class="tableau-defile"><table class="bilan"><thead><tr><th>Établissement</th><th>Canal</th><th>CA ${a - 1}</th><th>CA ${a}</th><th>Évolution</th>
+            <th>Commandes ${a}</th><th>Dernière commande</th></tr></thead>
+          <tbody>${F.membres.map(m => `<tr><td><b>${echap(m.nom)}</b></td><td>${echap(m.canal)}</td><td>${eur(m.n1.ca)}</td><td>${eur(m.n.ca)}</td>
+            <td>${evol(m.n.ca, m.n1.ca)}</td><td>${nb(m.n.commandes)}</td><td>${m.derniere ? fmtD(m.derniere) : '—'}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
         <div class="carte-b"><h2>Produits achetés</h2>
           ${V ? `<p class="sous">Par format, comparés à la même période ${a - 1}</p><div class="tableau-defile">${tableProduits(V.produits, a)}</div>`
             : `<p class="sous" style="color:var(--danger)">Détail des produits indisponible : ${echap(F.erreurVentes ?? '')}</p>`}</div>
@@ -629,6 +742,10 @@
         ['Produit', 'Gamme', `33 cL ${a - 1}`, `33 cL ${a}`, `75 cL ${a - 1}`, `75 cL ${a}`, `Fûts ${a - 1}`, `Fûts ${a}`, `Litres ${a - 1}`, `Litres ${a}`, `CA ${a - 1}`, `CA ${a}`]];
       for (const p of d.produits) l.push([p.libelle, GAMMES[p.gamme] ?? '', p.formats['33 cL']?.n1 ?? 0, p.formats['33 cL']?.n ?? 0,
         p.formats['75 cL']?.n1 ?? 0, p.formats['75 cL']?.n ?? 0, p.formats['Fûts']?.n1 ?? 0, p.formats['Fûts']?.n ?? 0, p.n1.litres, p.n.litres, n(p.n1.totalHT), n(p.n.totalHT)]);
+      if (onglet === 'fiche' && F.groupe) {
+        l.push([], ['Établissement', 'Canal', `CA ${a - 1}`, `CA ${a}`, `Commandes ${a - 1}`, `Commandes ${a}`]);
+        for (const m of F.membres) l.push([m.nom, m.canal, n(m.n1.ca), n(m.n.ca), m.n1.commandes, m.n.commandes]);
+      }
       const blob = new Blob(['﻿' + l.map(r => r.map(c).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
       const lien = document.createElement('a');
       lien.href = URL.createObjectURL(blob);
@@ -655,7 +772,7 @@
     function rechargerActif(frais = false) {
       if (onglet === 'clients') charger(frais); else B = null;
       if (onglet === 'produits') chargerProduits(frais); else P = null;
-      if (onglet === 'fiche' && F) chargerFiche(F.id, frais);
+      if (onglet === 'fiche' && selection.length) chargerFiche(frais);
     }
     $('b-actualiser').addEventListener('click', () => rechargerActif(true));
     $('b-imprimer').addEventListener('click', () => window.print());
@@ -671,7 +788,13 @@
       afficherOnglet(h.o, { charger: false });
       if (h.o === 'clients') charger();
       if (h.o === 'produits') chargerProduits();
-      if (h.o === 'fiche' && h.client) chargerFiche(+h.client);
+      if (h.o === 'fiche' && h.ids.length) {
+        chargerListeClients().then(liste => {
+          selection = h.ids.slice(0, MAX_GROUPE).map(id => { const c = liste.find(x => x.id === id); return { id, nom: c?.nom ?? `Client ${id}`, canal: c?.canal ?? '' }; });
+          if (h.groupe && selection.length > 1) groupeCourant = groupes.tout().find(g => g.id === h.groupe) ?? { id: h.groupe, nom: h.nom ?? '', ids: h.ids };
+          chargerFiche();
+        });
+      }
     }
   </script>
 </body>
