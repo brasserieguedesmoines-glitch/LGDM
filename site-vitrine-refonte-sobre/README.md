@@ -107,9 +107,10 @@ Fichiers dans `theme/` (identiques à ceux envoyés) :
   structurées (BarOrPub, FAQPage, BreadcrumbList…) conservés à l'identique ; plus d'emoji
   ni de surtitres ; polices et ambre de la charte ; textes concrets ; « Le plus
   populaire » et « Meilleur rapport quantité/prix » retirés. Les emojis sont remplacés par
-  des repères utiles : vignette de la vraie étiquette devant chaque bière de la liste
-  (photos produits de la boutique) et pictogrammes au trait, en ambre, dans le style des
-  icônes du thème, sur les cartes de services et d'occasions. Liens corrigés dans la liste
+  des pictogrammes au trait, en ambre, dans le style des icônes du thème : sur les cartes
+  de services et d'occasions, et devant chaque bière de la liste, avec les symboles
+  d'origine liés aux étiquettes (soleil, citron, feuille, goutte, pique, cœur, lune,
+  manette, parchemin, éclair). Liens corrigés dans la liste
   des bières : « Super Power » pointait vers la fiche Game Over, « Game Over » vers une
   adresse redirigée. Générés par `build_drafts.py`.
 - `textes-boutique.md` : description de la collection et des 10 fiches bières.

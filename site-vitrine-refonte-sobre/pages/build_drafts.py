@@ -261,15 +261,30 @@ ICONS = {
     'groupe': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
     'verres': '<path d="M4 3h6l-.8 6.5a2.2 2.2 0 0 1-4.4 0z"/><path d="M7 12v8M4.5 21h5"/><path d="M14 3h6l-.8 6.5a2.2 2.2 0 0 1-4.4 0z"/><path d="M17 12v8M14.5 21h5"/>',
     'fut': '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M5 8h14M5 16h14"/>',
+    'citron': '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16M6.3 6.3l11.4 11.4M17.7 6.3 6.3 17.7"/>',
+    'feuille': '<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19c3-4 6-7 10-9"/>',
+    'goutte': '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+    'pique': '<path d="M12 3c3 3.6 7 6.2 7 10a3.5 3.5 0 0 1-6.2 2.2L14 21h-4l1.2-5.8A3.5 3.5 0 0 1 5 13c0-3.8 4-6.4 7-10z"/>',
+    'coeur': '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+    'lune': '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    'manette': '<rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7 10.5v3M5.5 12h3"/><path d="M15.5 11h.01M17.5 13h.01"/>',
+    'parchemin': '<path d="M8 4h10a2 2 0 0 1 2 2v2h-4"/><path d="M8 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"/><path d="M10 10h4M10 14h4"/>',
+    'eclair': '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
     'telephone': '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
 }
 DECOR_CSS = """
 /* Repères visuels */
 .pg-ico { display: block; flex: none; width: 24px; height: 24px; margin-bottom: 14px; color: var(--acc); }
 .gdm-tr__form-info-item .pg-ico { width: 20px; height: 20px; margin: 1px 0 0; }
-.biere-thumb { position: relative; flex: none; width: 30px; height: 54px; overflow: hidden; border-radius: 3px; background: #0d0d0d; }
-.biere-thumb img { position: absolute; left: -58.5px; top: -73px; width: 146px; height: 146px; max-width: none; }
+.biere-ico { display: block; flex: none; width: 20px; height: 20px; color: var(--acc); }
 """
+
+BEER_ICONS = {
+    'blonde-doccitanie': 'soleil', 'le-gue-des-moine-labelle-ipa-33cl-ipa': 'citron',
+    'le-gue-des-moine-labelle-neipa-33cl-neipa': 'feuille', 'labelle-session-ipa': 'goutte',
+    'roi-de-coeur': 'pique', 'dame-de-coeur': 'coeur', 'serie-noire': 'lune',
+    'game-over': 'manette', 'preambule': 'parchemin', 'super-power': 'eclair',
+}
 
 CARD_ICONS = {
     'pages_brewpub': ('card', [('Les bières à la pression', 'pression'), ('Tapas', 'couverts'), ('Matchs diffusés', 'ecran'),
@@ -297,11 +312,12 @@ def decorate(name, soup):
             raise SystemExit(f'carte introuvable pour le pictogramme : {title!r}')
         card.insert(0, BeautifulSoup(SVG.format(ICONS[key]), 'html.parser'))
     if name == 'pages_brewpub':
+        # Une icône par bière, reprise des symboles d'origine (liés aux étiquettes), dessinée au trait
         for row in soup.select('a.biere-row'):
             handle = row.get('href', '').rstrip('/').split('/')[-1]
-            if handle in BOTTLES:
-                thumb = BeautifulSoup(f'<span class="biere-thumb"><img src="{CDN}{BOTTLES[handle]}&amp;width=300" alt="" width="146" height="146" loading="lazy"></span>', 'html.parser')
-                row.insert(0, thumb)
+            if handle not in BEER_ICONS:
+                raise SystemExit(f'pas d\'icône pour {handle!r}')
+            row.insert(0, BeautifulSoup(SVG.format(ICONS[BEER_ICONS[handle]]).replace('class="pg-ico"', 'class="biere-ico"'), 'html.parser'))
     if name == 'pages_location-de-tireuse-toulouse-31':
         for title, key in INFO_ICONS:
             for item in soup.select('.gdm-tr__form-info-item'):
