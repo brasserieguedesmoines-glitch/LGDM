@@ -1,0 +1,453 @@
+{
+  "sections": {
+    "gdm_hero": {
+      "type": "gdm-hero",
+      "blocks": {},
+      "block_order": [],
+      "settings": {
+        "image": "shopify://shop_images/brasserie_le_gue_des_moines_toulouse.jpg",
+        "overlay_opacity": 70,
+        "height": "medium",
+        "align": "left",
+        "pill": "",
+        "title": "Bières artisanales",
+        "title_accent": "de Bruguières",
+        "accent_new_line": true,
+        "heading_tag": "h1",
+        "text": "Blonde, IPA, NEIPA, Sour, Stout… brassées et embouteillées sur place dans l'ancienne Briqueterie de Bruguières, à deux pas de Toulouse.",
+        "button_label": "Voir nos bières",
+        "button_link": "shopify://collections/bieres-artisanales-du-gue-des-moines",
+        "button2_label": "Horaires du brewpub",
+        "button2_link": "shopify://pages/brewpub",
+        "show_stamp": false,
+        "stamp_text": "Brassé à Bruguières • Bière artisanale • Depuis 2016 •",
+        "padding_top": 64
+      }
+    },
+    "gdm_bieres": {
+      "type": "gdm-vitrine",
+      "settings": {
+        "pill": "",
+        "title": "Nos bières",
+        "title_accent": "",
+        "heading_tag": "h2",
+        "text": "Des permanentes aux éphémères Labelle : toutes nos bières sont brassées, fermentées et embouteillées à Bruguières.",
+        "link_label": "Commander en click & collect",
+        "link_url": "shopify://collections/bieres-artisanales-du-gue-des-moines",
+        "collection": "bieres-artisanales-du-gue-des-moines",
+        "padding_top": 56,
+        "limit": 12,
+        "padding_bottom": 48,
+        "show_price": false,
+        "show_decor": false,
+        "show_add_to_cart": false
+      }
+    },
+    "gdm_brewpub": {
+      "type": "gdm-brewpub",
+      "blocks": {
+        "jour_1": {
+          "type": "day",
+          "settings": {
+            "day": "1",
+            "closed": true
+          }
+        },
+        "jour_2": {
+          "type": "day",
+          "settings": {
+            "day": "2",
+            "open": "16h30",
+            "close": "20h30"
+          }
+        },
+        "jour_3": {
+          "type": "day",
+          "settings": {
+            "day": "3",
+            "open": "16h30",
+            "close": "20h30"
+          }
+        },
+        "jour_4": {
+          "type": "day",
+          "settings": {
+            "day": "4",
+            "open": "16h30",
+            "close": "22h30"
+          }
+        },
+        "jour_5": {
+          "type": "day",
+          "settings": {
+            "day": "5",
+            "open": "16h30",
+            "close": "22h30"
+          }
+        },
+        "jour_6": {
+          "type": "day",
+          "settings": {
+            "day": "6",
+            "open": "16h30",
+            "close": "20h30"
+          }
+        },
+        "jour_7": {
+          "type": "day",
+          "settings": {
+            "day": "7",
+            "closed": true
+          }
+        }
+      },
+      "block_order": [
+        "jour_1",
+        "jour_2",
+        "jour_3",
+        "jour_4",
+        "jour_5",
+        "jour_6",
+        "jour_7"
+      ],
+      "settings": {
+        "pill": "",
+        "title": "Le brewpub",
+        "title_accent": "",
+        "text": "Le bar de la brasserie : nos bières à la pression, des tapas à partager, les matchs et des concerts selon la programmation. À 15 minutes au nord de Toulouse.",
+        "address": "31 rue de la Briqueterie\n31150 Bruguières",
+        "phone": "09 67 48 99 63",
+        "directions_label": "Itinéraire",
+        "button2_label": "Nous contacter",
+        "button2_link": "shopify://pages/contact",
+        "image": "shopify://shop_images/WhatsApp_Image_2026-05-04_at_08.38.18.webp",
+        "structured_data": true,
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "gdm_tireuse": {
+      "type": "gdm-service",
+      "blocks": {
+        "stat_1": {
+          "type": "stat",
+          "settings": {
+            "value": "20L",
+            "label": "60 à 70 verres de 25 cl"
+          }
+        },
+        "stat_2": {
+          "type": "stat",
+          "settings": {
+            "value": "30L",
+            "label": "90 à 110 verres de 25 cl"
+          }
+        },
+        "tag_1": {
+          "type": "tag",
+          "settings": {
+            "emoji": "",
+            "label": "Mariage"
+          }
+        },
+        "tag_2": {
+          "type": "tag",
+          "settings": {
+            "emoji": "",
+            "label": "Anniversaire"
+          }
+        },
+        "tag_3": {
+          "type": "tag",
+          "settings": {
+            "emoji": "",
+            "label": "Entreprise"
+          }
+        },
+        "tag_4": {
+          "type": "tag",
+          "settings": {
+            "emoji": "",
+            "label": "Association"
+          }
+        },
+        "tag_5": {
+          "type": "tag",
+          "settings": {
+            "emoji": "",
+            "label": "Soirée privée"
+          }
+        }
+      },
+      "block_order": [
+        "stat_1",
+        "stat_2",
+        "tag_1",
+        "tag_2",
+        "tag_3",
+        "tag_4",
+        "tag_5"
+      ],
+      "settings": {
+        "image": "shopify://shop_images/LOCATION_DE_TIREUSE_TOULOUSE.webp",
+        "image_alt": "Location tireuse à bière artisanale pour événements à Toulouse — Le Gué des Moines",
+        "image_position": "left",
+        "image_ratio": "4/3",
+        "image_fit": "contain",
+        "image_frame": true,
+        "image_bg": "#141414",
+        "pill": "",
+        "title": "Location de tireuse à bière",
+        "title_accent": "à Toulouse",
+        "heading_tag": "h2",
+        "text": "<p>Pour un mariage, un anniversaire, une fête d'association ou une soirée d'entreprise : vous choisissez un <strong>fût de 20 ou 30 litres</strong> de notre bière et nous vous prêtons la <strong>tireuse</strong>, sous caution. Le matériel se récupère à la brasserie, à <strong>Bruguières</strong>, au nord de Toulouse.</p>",
+        "tags_label": "Occasions",
+        "button_label": "Choisir son fût et réserver",
+        "button_link": "shopify://pages/location-de-tireuse-toulouse-31",
+        "button2_label": "",
+        "button2_link": "",
+        "color_bg": "#0D0D0D",
+        "color_accent": "#F0921E",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "gdm_untappd": {
+      "type": "gdm-avis",
+      "blocks": {
+        "avis_1": {
+          "type": "review",
+          "settings": {
+            "rating": 4.5,
+            "score": "4,5 / 5",
+            "title": "",
+            "text": "<p>Maltée et tourbée, un côté fruits rouges/noirs (cerise griotte, cassis). Finale et rétro olfaction longue. C'est drôlement bien fait.</p>",
+            "author": "Poulpycole",
+            "subject": "Série Noire",
+            "meta": "",
+            "source": "Untappd",
+            "avatar": "shopify://shop_images/untappd-avatar-poulpycole.jpg"
+          }
+        },
+        "avis_2": {
+          "type": "review",
+          "settings": {
+            "rating": 4.5,
+            "score": "4,75 / 5",
+            "title": "",
+            "text": "<p>Très fruité avec un bon goût d'ananas, une bonne amertume. Une IPA bien faite.</p>",
+            "author": "Jbouille Ollivier",
+            "subject": "Labelle IPA",
+            "meta": "",
+            "source": "Untappd"
+          }
+        },
+        "avis_3": {
+          "type": "review",
+          "settings": {
+            "rating": 5,
+            "score": "5,0 / 5",
+            "title": "",
+            "text": "<p>Hé beh pas déçu les copains.</p>",
+            "author": "Romano",
+            "subject": "Roi de Coeur",
+            "meta": "",
+            "source": "Untappd"
+          }
+        }
+      },
+      "block_order": [
+        "avis_1",
+        "avis_2",
+        "avis_3"
+      ],
+      "settings": {
+        "pill": "",
+        "title": "Nos bières notées sur Untappd",
+        "title_accent": "",
+        "heading_tag": "h2",
+        "rating_value": "3,66",
+        "rating_stars": 3.5,
+        "rating_label": "Note moyenne sur Untappd",
+        "rating_link_label": "Voir tous les avis",
+        "rating_link": "https://untappd.com/BrasserieLeGueDesMoines",
+        "columns": 3,
+        "label_region": "Avis de la communauté Untappd",
+        "label_prev": "Avis précédents",
+        "label_next": "Avis suivants",
+        "cta_title": "",
+        "cta_text": "",
+        "cta_button_label": "",
+        "cta_button_link": "",
+        "cta_button2_label": "",
+        "cta_button2_link": "",
+        "color_bg": "#0D0D0D",
+        "color_accent": "#F0921E",
+        "padding_top": 56,
+        "padding_bottom": 56,
+        "logo": "shopify://shop_images/untappd-logo-le-gue-des-moines.jpg"
+      }
+    },
+    "gdm_faq": {
+      "type": "gdm-faq",
+      "blocks": {
+        "faq_1": {
+          "type": "question",
+          "settings": {
+            "question": "Quels sont les horaires d'ouverture de la brasserie ?",
+            "answer": "<p>Le <a href=\"/pages/brewpub\">brewpub du Gué des Moines</a> à <strong>Bruguières</strong> est ouvert <strong>mardi et mercredi de 16h30 à 20h30</strong>, <strong>jeudi et vendredi de 16h30 à 22h30</strong>, et <strong>samedi de 16h30 à 20h30</strong>. Fermé dimanche et lundi. Vous ne pouvez pas vous déplacer ? Commandez nos <a href=\"/collections/bieres-artisanales-du-gue-des-moines\">bières artisanales en ligne</a>.</p>"
+          }
+        },
+        "faq_2": {
+          "type": "question",
+          "settings": {
+            "question": "Peut-on déguster les bières artisanales sur place ?",
+            "answer": "<p>Oui. Au <a href=\"/pages/brewpub\">brewpub</a>, nos bières sont servies à la pression, avec des tapas à partager. Le bar se trouve dans l'ancienne Briqueterie de Bruguières, à <strong>15 minutes au nord de Toulouse</strong>.</p>"
+          }
+        },
+        "faq_3": {
+          "type": "question",
+          "settings": {
+            "question": "Où se trouve la Brasserie Le Gué des Moines ?",
+            "answer": "<p>Au <strong>31 rue de la Briqueterie, 31150 Bruguières</strong>, dans l'ancienne Briqueterie de la commune, à <strong>15 minutes au nord de Toulouse</strong> (Haute-Garonne). Pour en savoir plus : <a href=\"/blogs/infos/le-gue-des-moines-s-installe-dans-l-ancienne-briqueterie-de-bruguieres\">l'histoire de la Briqueterie</a> et <a href=\"/pages/contact\">l'itinéraire</a>.</p>"
+          }
+        },
+        "faq_4": {
+          "type": "question",
+          "settings": {
+            "question": "Proposez-vous la location de tireuse à bière à Toulouse ?",
+            "answer": "<p>Oui, nous proposons la <strong><a href=\"/pages/location-de-tireuse-toulouse-31\">location de tireuse à bière</a></strong> à Toulouse et en Haute-Garonne, avec des <strong>fûts de bière artisanale de 20 L et 30 L</strong> : mariage, anniversaire, soirée d'entreprise, fête associative. Envoyez-nous la date et le nombre d'invités, nous vous répondons avec un devis.</p>"
+          }
+        },
+        "faq_5": {
+          "type": "question",
+          "settings": {
+            "question": "Quels formats de fûts sont disponibles et pour combien de personnes ?",
+            "answer": "<p>Deux formats : le <strong>fût de 20 L</strong> (environ 60 à 70 verres de 25 cl) et le <strong>fût de 30 L</strong> (environ 90 à 110 verres de 25 cl). Ils sont disponibles à la vente ou avec <a href=\"/pages/location-de-tireuse-toulouse-31\">la tireuse</a>. Nous vous aidons à choisir le volume et la bière selon votre événement.</p>"
+          }
+        },
+        "faq_6": {
+          "type": "question",
+          "settings": {
+            "question": "Comment acheter les bières artisanales du Gué des Moines ?",
+            "answer": "<p>Nos <a href=\"/collections/bieres-artisanales-du-gue-des-moines\">bières artisanales</a> sont disponibles en bouteilles <strong>33 cl et 75 cl</strong> sur la boutique en ligne, avec retrait à la brasserie. Vous pouvez aussi les acheter sur place, à Bruguières, pendant les horaires d'ouverture. Voir la <a href=\"/collections/bieres-artisanales-permanentes-brasserie-le-gue-des-moines\">gamme permanente</a> et les <a href=\"/collections/bieres-ephemeres-du-gue-des-moines\">brassins éphémères</a>.</p>"
+          }
+        },
+        "faq_7": {
+          "type": "question",
+          "settings": {
+            "question": "Peut-on visiter la brasserie artisanale ?",
+            "answer": "<p>Oui. Une <strong>visite guidée de la brasserie</strong> est organisée une fois par mois. On y voit la salle de brassage et les étapes de fabrication (brassage, houblonnage, fermentation, mise en bouteille), puis on <strong>déguste</strong>. <strong>Places limitées, inscription obligatoire.</strong> Les prochaines dates sont sur <a href=\"/blogs/evenement\">la page des événements</a>.</p>"
+          }
+        },
+        "faq_8": {
+          "type": "question",
+          "settings": {
+            "question": "Diffusez-vous les matchs au brewpub ?",
+            "answer": "<p>Oui, les matchs sont diffusés au <a href=\"/pages/brewpub\">brewpub</a> selon la programmation : football, rugby, Stade Toulousain. Les prochaines diffusions sont annoncées sur <a href=\"/blogs/evenement\">la page des événements</a> et sur nos réseaux sociaux.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "faq_1",
+        "faq_2",
+        "faq_3",
+        "faq_4",
+        "faq_5",
+        "faq_6",
+        "faq_7",
+        "faq_8"
+      ],
+      "settings": {
+        "pill": "",
+        "title": "Questions fréquentes",
+        "title_accent": "",
+        "text": "Horaires, visites, tireuse, commande en ligne : les questions qu'on nous pose le plus souvent.",
+        "contact_title": "",
+        "contact_text": "",
+        "contact_label": "",
+        "contact_link": "shopify://pages/contact",
+        "structured_data": true,
+        "open_first": false,
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "gdm_newsletter": {
+      "type": "gdm-newsletter",
+      "settings": {
+        "pill": "",
+        "title": "Les nouvelles bières par e-mail",
+        "title_accent": "",
+        "heading_tag": "h2",
+        "text": "",
+        "email_label": "Votre adresse e-mail",
+        "button_label": "S'inscrire",
+        "legal": "Nos sorties de bières et les dates des événements. Désinscription en un clic.",
+        "success_text": "Merci, votre inscription est enregistrée.",
+        "layout": "split",
+        "show_decor": false,
+        "color_bg": "#0D0D0D",
+        "color_accent": "#F0921E",
+        "padding_top": 40,
+        "padding_bottom": 56
+      }
+    },
+    "gdm_instagram": {
+      "type": "gdm-apps",
+      "blocks": {
+        "instafeed_1": {
+          "type": "shopify://apps/instafeed/blocks/app-block/c447db20-095d-4a10-9725-b5977662c9d5",
+          "settings": {
+            "title": "",
+            "title_color": "",
+            "title_size_v2": 0,
+            "alignment": "center",
+            "instafeed_margin_top": 0,
+            "instafeed_margin_bottom": 0,
+            "instafeed_margin_sides": 0,
+            "show_instagram_link": false,
+            "link_alignment": "left",
+            "link_color": "#000000",
+            "background_color": "",
+            "feed_id": "",
+            "html_area": ""
+          }
+        }
+      },
+      "block_order": [
+        "instafeed_1"
+      ],
+      "settings": {
+        "pill": "",
+        "title": "Sur Instagram",
+        "title_accent": "",
+        "heading_tag": "h2",
+        "text": "",
+        "head_align": "left",
+        "link_label": "@brasserieleguedesmoines",
+        "link": "https://www.instagram.com/brasserieleguedesmoines/",
+        "link_icon": "instagram",
+        "link_style": "ghost",
+        "content_width": "full",
+        "frame": "none",
+        "frame_padding": 8,
+        "color_bg": "#0D0D0D",
+        "color_accent": "#F0921E",
+        "color_frame": "#1A1714",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    }
+  },
+  "order": [
+    "gdm_hero",
+    "gdm_bieres",
+    "gdm_brewpub",
+    "gdm_tireuse",
+    "gdm_untappd",
+    "gdm_faq",
+    "gdm_newsletter",
+    "gdm_instagram"
+  ]
+}

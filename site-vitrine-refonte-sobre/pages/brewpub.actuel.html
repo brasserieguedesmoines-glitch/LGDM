@@ -1,0 +1,604 @@
+<!-- ============================================================
+     LE GUÉ DES MOINES — PAGE BREWPUB v2 (HORAIRES CORRIGÉS)
+     Custom Liquid · Shopify · leguedesmoines.com
+     ============================================================ -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&amp;family=DM+Sans:wght@400;500;600&amp;display=swap">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BarOrPub",
+  "name": "Le Gué des Moines — Brewpub",
+  "description": "Restaurant et brewpub artisanal au nord de Toulouse à Bruguières (31150). Bar à bière avec 10+ bières artisanales à la pression, tapas, matchs diffusés, concerts live et guinguette d'été.",
+  "url": "https://leguedesmoines.com/pages/brewpub",
+  "image": "https://cdn.shopify.com/s/files/1/0864/4604/7574/files/BRASSERIE_ARTISANAL_LE_GUE_DES_MOINES_3_afb49456-691a-4fb8-97b0-a0b1bbde33ab.webp?v=1730104728",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "31 rue de la Briqueterie",
+    "addressLocality": "Bruguières",
+    "postalCode": "31150",
+    "addressCountry": "FR"
+  },
+  "geo": { "@type": "GeoCoordinates", "latitude": "43.7295", "longitude": "1.4135" },
+  "telephone": "+33967489963",
+  "openingHoursSpecification": [
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Tuesday","Wednesday"], "opens": "16:30", "closes": "20:30" },
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Thursday","Friday"], "opens": "16:30", "closes": "22:30" },
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Saturday"], "opens": "16:30", "closes": "20:30" }
+  ],
+  "servesCuisine": "Tapas",
+  "priceRange": "€€",
+  "sameAs": ["https://www.instagram.com/leguedesmoines/","https://www.facebook.com/leguedesmoines/"]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Quels sont les horaires du brewpub Le Gué des Moines ?", "acceptedAnswer": { "@type": "Answer", "text": "Le brewpub est ouvert mardi et mercredi de 16h30 à 20h30, jeudi et vendredi de 16h30 à 22h30, et le samedi de 16h30 à 20h30. Fermé dimanche et lundi." } },
+    { "@type": "Question", "name": "Combien de bières sont disponibles à la pression ?", "acceptedAnswer": { "@type": "Answer", "text": "Le Gué des Moines propose plus de 10 bières artisanales à la pression : Blonde d'Occitanie, Labelle IPA, Labelle NEIPA, Labelle Session IPA, Roi de Cœur, Dame de Cœur, Série Noire, Game Over, Préambule et Super Power." } },
+    { "@type": "Question", "name": "Le Gué des Moines diffuse-t-il les matchs ?", "acceptedAnswer": { "@type": "Answer", "text": "Oui, les matchs de rugby et de football sont diffusés au brewpub selon la programmation sportive." } },
+    { "@type": "Question", "name": "Peut-on manger au brewpub ?", "acceptedAnswer": { "@type": "Answer", "text": "Oui, le brewpub propose des tapas et planches à partager, idéales pour accompagner les bières artisanales." } },
+    { "@type": "Question", "name": "Y a-t-il une terrasse ou une guinguette ?", "acceptedAnswer": { "@type": "Answer", "text": "Oui, en été le Gué des Moines ouvre sa guinguette en plein air avec des concerts live, soirées à thème et ambiance festive." } },
+    { "@type": "Question", "name": "Comment se rendre au brewpub depuis Toulouse ?", "acceptedAnswer": { "@type": "Answer", "text": "Le Gué des Moines est situé au 31 rue de la Briqueterie à Bruguières (31150), à environ 15 minutes au nord de Toulouse par la D4. Idéal comme restaurant nord Toulouse pour une soirée bière artisanale." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://leguedesmoines.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Brewpub & bar à bière", "item": "https://leguedesmoines.com/pages/brewpub" }
+  ]
+}
+</script>
+
+<style>
+/* ============================================================
+   DESIGN SYSTEM
+   ============================================================ */
+:root {
+  --acc:   #FF9900;
+  --acc-g: rgba(255,153,0,0.10);
+  --acc-b: rgba(255,153,0,0.28);
+  --c:     #161616;
+  --ln:    rgba(255,255,255,0.09);
+  --ln-h:  rgba(255,153,0,0.35);
+  --tx:    #f2f0ec;
+  --mu:    rgba(242,240,236,0.72);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+.bp { font-family: 'DM Sans', sans-serif; color: var(--tx); background: transparent; }
+
+/* ── Utilitaires ── */
+.kicker {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--acc);
+  background: var(--acc-g); border: 1px solid var(--acc-b);
+  border-radius: 999px; padding: 4px 12px 4px 8px; margin-bottom: 16px;
+}
+.kicker::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); flex-shrink: 0; }
+
+.sec-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(28px, 4vw, 44px); font-weight: 800;
+  text-transform: uppercase; line-height: 1; color: var(--tx); margin-bottom: 20px;
+}
+.sec-title em { font-style: normal; color: var(--acc); }
+.sep { height: 1px; background: var(--ln); margin: 0 0 56px; }
+
+.btn-p {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--acc); color: #fff;
+  font-family: 'Barlow Condensed', sans-serif; font-size: 15px; font-weight: 800;
+  letter-spacing: .04em; text-transform: uppercase; text-decoration: none;
+  border-radius: 999px; padding: 13px 28px; border: none; transition: opacity .2s;
+}
+.btn-p:hover { opacity: .85; }
+.btn-s {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: transparent; color: var(--tx);
+  font-family: 'Barlow Condensed', sans-serif; font-size: 15px; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase; text-decoration: none;
+  border-radius: 999px; padding: 12px 28px; border: 1px solid rgba(255,255,255,0.18);
+  transition: border-color .2s, color .2s;
+}
+.btn-s:hover { border-color: var(--acc); color: var(--acc); }
+
+/* ============================================================
+   1. BREADCRUMB
+   ============================================================ */
+.bp__bc {
+  padding: 16px 0 0; font-size: 12px; color: var(--mu);
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.bp__bc a { color: var(--mu); text-decoration: none; transition: color .15s; }
+.bp__bc a:hover { color: var(--acc); }
+.bp__bc span[aria-current] { color: var(--tx); }
+.bp__bc-sep { opacity: .35; }
+
+/* ============================================================
+   2. HERO
+   ============================================================ */
+.bp__hero {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 40px; align-items: center; padding: 48px 0 56px;
+}
+.bp__hero-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(42px, 6vw, 72px); font-weight: 800;
+  line-height: .95; text-transform: uppercase; color: var(--tx); margin-bottom: 20px;
+}
+.bp__hero-title em { font-style: normal; color: var(--acc); }
+.bp__hero-desc { font-size: 15px; line-height: 1.65; color: var(--mu); margin-bottom: 28px; max-width: 480px; }
+.bp__hero-desc a { color: var(--acc); text-decoration: none; }
+.bp__hero-ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+.bp__hero-img {
+  position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 4/3;
+  border: 1px solid var(--ln); box-shadow: 0 8px 40px rgba(0,0,0,.5);
+}
+.bp__hero-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ============================================================
+   3. HORAIRES
+   ============================================================ */
+.bp__horaires {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 12px; margin-bottom: 64px;
+}
+.bp__horaire {
+  background: var(--c); border: 1px solid var(--ln); border-radius: 16px;
+  padding: 24px; position: relative; overflow: hidden;
+}
+.bp__horaire--open { border-color: var(--acc-b); }
+.bp__horaire--open::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--acc);
+}
+.bp__horaire-days {
+  font-family: 'Barlow Condensed', sans-serif; font-size: 13px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--mu); margin-bottom: 6px;
+}
+.bp__horaire-time {
+  font-family: 'Barlow Condensed', sans-serif; font-size: 28px; font-weight: 800;
+  color: var(--acc); line-height: 1; margin-bottom: 6px;
+}
+.bp__horaire-note { font-size: 12px; color: var(--mu); }
+.bp__horaire-badge {
+  position: absolute; top: 14px; right: 14px;
+  font-family: 'Barlow Condensed', sans-serif; font-size: 10px; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase;
+  background: var(--acc-g); border: 1px solid var(--acc-b);
+  color: var(--acc); border-radius: 999px; padding: 3px 10px;
+}
+.bp__horaire-badge--off { background: rgba(255,255,255,.04); border-color: var(--ln); color: var(--mu); }
+
+/* ============================================================
+   4. AMBIANCE
+   ============================================================ */
+.bp__ambiance { margin-bottom: 64px; }
+.bp__ambiance-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 32px; }
+.card {
+  background: var(--c); border: 1px solid var(--ln); border-radius: 16px;
+  padding: 24px; position: relative; overflow: hidden;
+  transition: transform .2s, border-color .2s;
+}
+.card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--acc); opacity: 0; transition: opacity .2s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--ln-h); }
+.card:hover::before { opacity: 1; }
+.card-icon {
+  width: 44px; height: 44px; background: var(--acc-g); border: 1px solid var(--acc-b);
+  border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  margin-bottom: 16px; font-size: 20px;
+}
+.card-title {
+  font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 800;
+  text-transform: uppercase; color: var(--tx); margin-bottom: 8px;
+}
+.card-desc { font-size: 13px; color: var(--mu); line-height: 1.6; }
+.card-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; font-weight: 600; color: var(--acc);
+  text-decoration: none; margin-top: 12px; transition: gap .15s;
+}
+.card-link:hover { gap: 7px; }
+
+/* ============================================================
+   5. BIÈRES À LA PRESSION
+   ============================================================ */
+.bp__bieres { margin-bottom: 64px; }
+.bp__bieres-layout {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 48px; align-items: start; margin-top: 32px;
+}
+.bp__bieres-img {
+  position: sticky; top: 24px;
+  border-radius: 20px; overflow: hidden; aspect-ratio: 4/3;
+  border: 1px solid var(--ln);
+  box-shadow: 0 8px 40px rgba(0,0,0,.5);
+}
+.bp__bieres-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.bp__bieres-list { display: flex; flex-direction: column; gap: 6px; }
+
+.biere-row {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--c); border: 1px solid var(--ln); border-radius: 12px;
+  padding: 13px 16px; text-decoration: none;
+  transition: border-color .2s, transform .2s;
+  position: relative; overflow: hidden;
+}
+.biere-row::before {
+  content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 2px;
+  background: var(--acc); opacity: 0; transition: opacity .2s;
+}
+.biere-row:hover { border-color: var(--acc-b); transform: translateX(4px); }
+.biere-row:hover::before { opacity: 1; }
+.biere-emoji { font-size: 18px; flex-shrink: 0; width: 24px; text-align: center; }
+.biere-info { flex: 1; min-width: 0; }
+.biere-name {
+  font-family: 'Barlow Condensed', sans-serif; font-size: 15px; font-weight: 800;
+  text-transform: uppercase; color: var(--tx); display: block;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.biere-type { font-size: 11.5px; color: var(--mu); }
+.biere-abv {
+  font-family: 'Barlow Condensed', sans-serif; font-size: 12px; font-weight: 700;
+  color: var(--acc); flex-shrink: 0; opacity: 0; transition: opacity .2s;
+}
+.biere-row:hover .biere-abv { opacity: 1; }
+.biere-arr { color: var(--acc); font-size: 14px; flex-shrink: 0; opacity: 0; transition: opacity .2s; }
+.biere-row:hover .biere-arr { opacity: 1; }
+
+/* ============================================================
+   6. FAQ
+   ============================================================ */
+.bp__faq { margin-bottom: 64px; }
+.bp__faq-list { margin-top: 32px; display: flex; flex-direction: column; gap: 8px; }
+.faq-item {
+  background: var(--c); border: 1px solid var(--ln); border-radius: 14px; overflow: hidden;
+  transition: border-color .2s;
+}
+.faq-item[open] { border-color: var(--acc-b); }
+.faq-item summary {
+  list-style: none; cursor: pointer; padding: 18px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700;
+  text-transform: uppercase; color: var(--tx); user-select: none;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-icon {
+  width: 22px; height: 22px; border-radius: 50%; background: var(--acc-g);
+  border: 1px solid var(--acc-b); color: var(--acc);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0; transition: transform .2s;
+}
+.faq-item[open] .faq-icon { transform: rotate(45deg); }
+.faq-body {
+  padding: 0 20px 18px; font-size: 13.5px; color: var(--mu); line-height: 1.65;
+}
+.faq-body a { color: var(--acc); text-decoration: none; }
+.faq-body a:hover { text-decoration: underline; }
+
+/* ============================================================
+   7. MAILLAGE
+   ============================================================ */
+.bp__maillage { margin-bottom: 64px; }
+.bp__maillage-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 10px; margin-top: 28px;
+}
+.mail-card {
+  background: var(--c); border: 1px solid var(--ln); border-radius: 14px;
+  padding: 18px; text-decoration: none; display: flex; flex-direction: column; gap: 6px;
+  transition: border-color .2s, transform .2s;
+}
+.mail-card:hover { border-color: var(--acc-b); transform: translateY(-2px); }
+.mail-icon { font-size: 22px; }
+.mail-title {
+  font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 800;
+  text-transform: uppercase; color: var(--tx); line-height: 1.2;
+}
+.mail-desc { font-size: 11.5px; color: var(--mu); line-height: 1.4; }
+.mail-arr { font-size: 12px; color: var(--acc); margin-top: 4px; }
+
+/* ============================================================
+   8. CTA
+   ============================================================ */
+.bp__cta {
+  background: #141414; border: 1px solid var(--ln); border-radius: 20px;
+  padding: 56px 40px; text-align: center; margin-bottom: 24px;
+  position: relative; overflow: hidden;
+}
+.bp__cta::before {
+  content: ''; position: absolute; top: -80px; left: 50%; transform: translateX(-50%);
+  width: 500px; height: 220px;
+  background: radial-gradient(ellipse, rgba(255,153,0,.14) 0%, transparent 70%);
+  pointer-events: none;
+}
+.bp__cta-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(28px, 4vw, 48px); font-weight: 800;
+  text-transform: uppercase; color: var(--tx); margin-bottom: 12px; position: relative;
+}
+.bp__cta-title em { font-style: normal; color: var(--acc); }
+.bp__cta-desc { font-size: 14px; color: var(--mu); margin-bottom: 32px; position: relative; }
+.bp__cta-btns { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; position: relative; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 900px) {
+  .bp__hero { grid-template-columns: 1fr; }
+  .bp__hero-img { aspect-ratio: 16/9; }
+  .bp__horaires { grid-template-columns: 1fr; }
+  .bp__ambiance-grid { grid-template-columns: 1fr 1fr; }
+  .bp__bieres-layout { grid-template-columns: 1fr; }
+  .bp__bieres-img { position: static; aspect-ratio: 16/9; }
+  .bp__maillage-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 600px) {
+  .bp__ambiance-grid { grid-template-columns: 1fr; }
+  .bp__maillage-grid { grid-template-columns: repeat(2, 1fr); }
+  .bp__cta { padding: 36px 20px; }
+}
+</style>
+
+<div class="bp">
+
+  <!-- ── 1. BREADCRUMB ── -->
+  <nav class="bp__bc" aria-label="Fil d'Ariane">
+    <a href="/">Accueil</a>
+    <span class="bp__bc-sep" aria-hidden="true">›</span>
+    <span aria-current="page">Brewpub &amp; bar à bière</span>
+  </nav>
+
+  <!-- ── 2. HERO ── -->
+  <div class="bp__hero">
+    <div>
+      <div class="kicker">Restaurant &amp; bar à bière artisanale · Nord Toulouse</div>
+      <h1 class="bp__hero-title">Brewpub<br>&amp; bar à bière<br><em>artisanale</em>
+</h1>
+      <p class="bp__hero-desc">Le restaurant et brewpub artisanal du nord Toulouse, installé dans l'<a href="/pages/brasserie-le-gue-des-moines">ancienne Briqueterie de Bruguières</a>. Plus de 10 bières à la pression, tapas, matchs diffusés, concerts live et guinguette en été.</p>
+      <div class="bp__hero-ctas">
+        <a href="https://maps.google.com/?q=31+rue+de+la+Briqueterie+31150+Brugui%C3%A8res" rel="noopener" target="_blank" class="btn-p">Nous trouver</a>
+        <a href="/collections/bieres-artisanales-du-gue-des-moines" class="btn-s">Nos bières</a>
+      </div>
+    </div>
+    <div class="bp__hero-img">
+      <img src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/BRASSERIE_ARTISANAL_LE_GUE_DES_MOINES_3_afb49456-691a-4fb8-97b0-a0b1bbde33ab.webp?v=1730104728" alt="Brewpub Le Gué des Moines — restaurant et bar à bière artisanale au nord de Toulouse, Bruguières" width="600" height="450" loading="eager">
+    </div>
+  </div>
+
+  <!-- ── 3. HORAIRES (corrigées : ouverture 16h30) ── -->
+  <div id="horaires" class="bp__horaires" style="grid-template-columns: repeat(4, 1fr);">
+    <div class="bp__horaire bp__horaire--open">
+      <div class="bp__horaire-badge">Ouvert</div>
+      <div class="bp__horaire-days">Mardi — Mercredi</div>
+      <div class="bp__horaire-time">16h30 – 20h30</div>
+      <div class="bp__horaire-note">Service continu</div>
+    </div>
+    <div class="bp__horaire bp__horaire--open">
+      <div class="bp__horaire-badge">Ouvert</div>
+      <div class="bp__horaire-days">Jeudi — Vendredi</div>
+      <div class="bp__horaire-time">16h30 – 22h30</div>
+      <div class="bp__horaire-note">Service continu</div>
+    </div>
+    <div class="bp__horaire bp__horaire--open">
+      <div class="bp__horaire-badge">Ouvert</div>
+      <div class="bp__horaire-days">Samedi</div>
+      <div class="bp__horaire-time">16h30 – 20h30</div>
+      <div class="bp__horaire-note">Service continu</div>
+    </div>
+    <div class="bp__horaire">
+      <div class="bp__horaire-badge bp__horaire-badge--off">Fermé</div>
+      <div class="bp__horaire-days">Dimanche — Lundi</div>
+      <div class="bp__horaire-time" style="color:var(--mu);">Fermé</div>
+      <div class="bp__horaire-note">Bières dispo en <a href="/collections/bieres-artisanales-du-gue-des-moines" style="color:var(--acc);text-decoration:none;">click &amp; collect</a>
+</div>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ── 4. AMBIANCE ── -->
+  <div class="bp__ambiance">
+    <div class="kicker">L'ambiance</div>
+    <h2 class="sec-title">Plus qu'un bar,<br>un <em>lieu de vie</em>
+</h2>
+    <div class="bp__ambiance-grid">
+      <div class="card">
+        <div class="card-icon">🍺</div>
+        <div class="card-title">+10 bières à la pression</div>
+        <p class="card-desc">Toute la gamme du Gué des Moines au robinet — IPA, NEIPA, Blonde, Stout, Triple et éphémères. Conseils personnalisés à la demande.</p>
+        <a href="/collections/bieres-artisanales-du-gue-des-moines" class="card-link">Voir la gamme →</a>
+      </div>
+      <div class="card">
+        <div class="card-icon">🍽️</div>
+        <div class="card-title">Tapas &amp; planches</div>
+        <p class="card-desc">Des tapas et planches à partager pour accompagner vos bières artisanales. Cave 100% locale avec les meilleurs produits de la région.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📺</div>
+        <div class="card-title">Matchs diffusés</div>
+        <p class="card-desc">Rugby, football et grandes compétitions sportives diffusés en direct. Venez vivre les matchs dans une ambiance conviviale.</p>
+        <a href="/blogs/evenement" class="card-link">Voir le programme →</a>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎸</div>
+        <div class="card-title">Concerts live</div>
+        <p class="card-desc">Des concerts live réguliers dans la brasserie — ambiance festive garantie. Consultez l'agenda pour ne rien manquer.</p>
+        <a href="/blogs/evenement" class="card-link">L'agenda →</a>
+      </div>
+      <div class="card">
+        <div class="card-icon">☀️</div>
+        <div class="card-title">Guinguette d'été</div>
+        <p class="card-desc">En saison, la brasserie s'ouvre sur l'extérieur — guinguette en plein air, soirées à thème, terrasse. Unique dans le nord toulousain.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎁</div>
+        <div class="card-title">À emporter &amp; événements</div>
+        <p class="card-desc">Toutes les bières disponibles en bouteilles à emporter. <a href="/pages/location-de-tireuse-toulouse-31" style="color:var(--acc);text-decoration:none;">Location de tireuse</a> pour vos événements privés.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ── 5. BIÈRES À LA PRESSION ── -->
+  <div id="bieres" class="bp__bieres">
+    <div class="kicker">À la pression</div>
+    <h2 class="sec-title">
+<em>10 bières</em> artisanales<br>brassées sur place</h2>
+    <div class="bp__bieres-layout">
+      <div class="bp__bieres-img">
+        <img src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/BRASSERIE_ARTISANAL_LE_GUE_DES_MOINES_3_afb49456-691a-4fb8-97b0-a0b1bbde33ab.webp?v=1730104728" alt="Becs à pression du brewpub Le Gué des Moines à Bruguières" width="500" height="375" loading="lazy">
+      </div>
+      <div class="bp__bieres-list">
+        <a href="/products/blonde-doccitanie" class="biere-row">
+          <span class="biere-emoji">☀️</span>
+          <span class="biere-info"><span class="biere-name">Blonde d'Occitanie</span><span class="biere-type">Blonde · légère · dorée</span></span>
+          <span class="biere-arr">→</span>
+        </a>
+        <a href="/products/le-gue-des-moine-labelle-ipa-33cl-ipa" class="biere-row">
+          <span class="biere-emoji">🍋</span>
+          <span class="biere-info"><span class="biere-name">Labelle IPA</span><span class="biere-type">IPA · houblonnée · aromatique</span></span>
+          <span class="biere-arr">→</span>
+        </a>
+        <a href="/products/le-gue-des-moine-labelle-neipa-33cl-neipa" class="biere-row">
+          <span class="biere-emoji">🌿</span>
+          <span class="biere-info"><span class="biere-name">Labelle NEIPA</span><span class="biere-type">NEIPA · juteuse · tropicale</span></span>
+          <span class="biere-arr">→</span>
+        </a>
+        <a href="/products/labelle-session-ipa" class="biere-row">
+          <span class="biere-emoji">💧</span>
+          <span class="biere-info"><span class="biere-name">Labelle Session IPA</span><span class="biere-type">Session IPA · légère · désaltérante</span></span>
+          <span class="biere-arr">→</span>
+        </a>
+        <a href="/products/roi-de-coeur" class="biere-row">
+          <span class="biere-emoji">♠️</span>
+          <span class="biere-info"><span class="biere-name">Roi de Cœur</span><span class="biere-type">West Coast IPA · amère · résineuse</span></span>
+          <span class="biere-arr">→</span>
+        </a>
+        <a href="/products/dame-de-coeur" class="biere-row">
+          <span class="biere-emoji">♥️</span>
+          <span class="biere-info"><span class="biere-name">Dame de Cœur</span><span class="biere-type">Triple · complexe · puissante</span></span>
+          <span class="biere-arr">→</span>
+        </a>
+        <a href="/products/serie-noire" class="biere-row">
+          <span class="biere-emoji">🌑</span>
+          <span class="biere-info"><span class="biere-name">Série Noire</span><span class="biere-type">Stout tourbé · fumé · 7.5%</span></span>
+          <span class="biere-abv">7.5%</span>
+          <span class="biere-arr">→</span>
+        </a>
+        <a href="/products/game-over-1" class="biere-row">
+          <span class="biere-emoji">🎮</span>
+          <span class="biere-info"><span class="biere-name">Game Over</span><span class="biere-type">Bière artisanale · brassée à Bruguières</span></span>
+          <span class="biere-arr">→</span>
+        </a>
+        <a href="/products/preambule" class="biere-row">
+          <span class="biere-emoji">📜</span>
+          <span class="biere-info"><span class="biere-name">Préambule</span><span class="biere-type">Bière artisanale · brassée à Bruguières</span></span>
+          <span class="biere-arr">→</span>
+        </a>
+        <a href="/products/game-over" class="biere-row">
+          <span class="biere-emoji">⚡</span>
+          <span class="biere-info"><span class="biere-name">Super Power</span><span class="biere-type">Bière artisanale · brassée à Bruguières</span></span>
+          <span class="biere-arr">→</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ── 6. FAQ ── -->
+  <div id="faq" class="bp__faq">
+    <div class="kicker">Questions fréquentes</div>
+    <h2 class="sec-title">Tout savoir<br>sur le <em>brewpub</em>
+</h2>
+    <div class="bp__faq-list">
+      <details class="faq-item">
+        <summary>Quels sont les horaires du brewpub ? <span class="faq-icon">+</span></summary>
+        <div class="faq-body">Le brewpub est ouvert <strong>mardi et mercredi de 16h30 à 20h30</strong>, <strong>jeudi et vendredi de 16h30 à 22h30</strong>, et <strong>samedi de 16h30 à 20h30</strong>. Fermé dimanche et lundi. En dehors de ces horaires, nos bières sont disponibles en <a href="/collections/bieres-artisanales-du-gue-des-moines">click &amp; collect</a>.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Combien de bières sont disponibles à la pression ? <span class="faq-icon">+</span></summary>
+        <div class="faq-body">Le Gué des Moines propose <strong>10 bières artisanales à la pression</strong> : Blonde d'Occitanie, Labelle IPA, Labelle NEIPA, Labelle Session IPA, Roi de Cœur, Dame de Cœur, Série Noire, Game Over, Préambule et Super Power. Toutes brassées sur place à <a href="/pages/brasserie-le-gue-des-moines">la brasserie</a>.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Les matchs sont-ils diffusés au brewpub ? <span class="faq-icon">+</span></summary>
+        <div class="faq-body">Oui, les matchs de rugby et de football sont diffusés selon la programmation sportive. Consultez <a href="/blogs/evenement">notre agenda</a> pour connaître les prochaines diffusions.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Peut-on manger au brewpub ? <span class="faq-icon">+</span></summary>
+        <div class="faq-body">Oui, le brewpub propose des <strong>tapas et planches à partager</strong> pour accompagner les bières. La cave est 100% locale, avec une sélection de produits régionaux.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Comment se rendre au brewpub depuis Toulouse ? <span class="faq-icon">+</span></summary>
+        <div class="faq-body">Le Gué des Moines est situé au <strong>31 rue de la Briqueterie à Bruguières (31150)</strong>, à environ 15 minutes au nord de Toulouse par la D4. Parking disponible sur place. Accessible depuis <a href="/pages/brasserie-artisanale-saint-jory">Saint-Jory</a>, <a href="/pages/brasserie-artisanale-castelginest">Castelginest</a> et <a href="/pages/brasserie-artisanale-pres-de-blagnac-31-le-gue-des-moines-a-bruguieres">Blagnac</a>.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Peut-on louer une tireuse pour un événement privé ? <span class="faq-icon">+</span></summary>
+        <div class="faq-body">Oui, Le Gué des Moines propose la <a href="/pages/location-de-tireuse-toulouse-31">location de tireuse à bière</a> avec fût 20L ou 30L, pour votre mariage, anniversaire ou soirée sur Toulouse et sa région.</div>
+      </details>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ── 7. MAILLAGE INTERNE ── -->
+  <div class="bp__maillage">
+    <div class="kicker">À découvrir aussi</div>
+    <h2 class="sec-title">Tout ce que<br>nous <em>proposons</em>
+</h2>
+    <div class="bp__maillage-grid">
+      <a href="/pages/brasserie-le-gue-des-moines" class="mail-card">
+        <div class="mail-icon">🏭</div>
+        <div class="mail-title">La brasserie</div>
+        <div class="mail-desc">Histoire, équipe et savoir-faire depuis 2016</div>
+        <div class="mail-arr">→</div>
+      </a>
+      <a href="/pages/location-de-tireuse-toulouse-31" class="mail-card">
+        <div class="mail-icon">🍺</div>
+        <div class="mail-title">Location tireuse</div>
+        <div class="mail-desc">Fût 20L ou 30L livré pour mariage, anniversaire ou soirée</div>
+        <div class="mail-arr">→</div>
+      </a>
+      <a href="/blogs/evenement" class="mail-card">
+        <div class="mail-icon">📅</div>
+        <div class="mail-title">Visites &amp; agenda</div>
+        <div class="mail-desc">Visites guidées mensuelles, concerts live et prochains événements</div>
+        <div class="mail-arr">→</div>
+      </a>
+      <a href="/collections/bieres-artisanales-du-gue-des-moines" class="mail-card">
+        <div class="mail-icon">🛒</div>
+        <div class="mail-title">Commander en ligne</div>
+        <div class="mail-desc">Toute la gamme disponible en click &amp; collect</div>
+        <div class="mail-arr">→</div>
+      </a>
+    </div>
+  </div>
+
+  <!-- ── 8. CTA FINAL (horaires corrigées) ── -->
+  <div class="bp__cta">
+    <h2 class="bp__cta-title">On vous attend<br><em>ce soir</em>
+</h2>
+    <p class="bp__cta-desc">31 rue de la Briqueterie · Bruguières (31150) · Mar–Mer 16h30–20h30 · Jeu–Ven 16h30–22h30 · Sam 16h30–20h30</p>
+    <div class="bp__cta-btns">
+      <a href="https://maps.google.com/?q=31+rue+de+la+Briqueterie+31150+Brugui%C3%A8res" rel="noopener" target="_blank" class="btn-p">Itinéraire</a>
+      <a href="tel:+33967489963" class="btn-s">09 67 48 99 63</a>
+      <a href="/pages/contact" class="btn-s">Nous contacter</a>
+    </div>
+  </div>
+
+</div>

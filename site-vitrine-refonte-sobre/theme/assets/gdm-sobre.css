@@ -1,0 +1,200 @@
+/* =====================================================================
+   Le Gué des Moines — « version sobre »
+   Chargée après gdm-site.css. Les sélecteurs sont préfixés par
+   « html body » pour passer devant les styles des sections gdm-*
+   quel que soit l'ordre de chargement.
+
+   Ce qui reste (charte) : fond noir/charbon, ambre #F0921E en accent
+   ponctuel (boutons, liens, prix), titres Anton en capitales,
+   texte Inter, boutons pilule.
+   Ce qui part : halos et lueurs, grain, dégradés décoratifs, effets
+   de verre, ombres portées, apparitions au défilement, animations
+   en boucle, mots colorés systématiques dans les titres, badge NEW.
+   ===================================================================== */
+
+html body .gdm {
+  --gdm-radius: 12px;
+  --gdm-radius-sm: 8px;
+  --gdm-accent-glow: transparent;
+}
+
+/* ---------- Effets décoratifs ---------- */
+html body .gdm .gdm-glow,
+html body .gdm .gdm-hero__glow,
+html body .gdm.gdm-service .gdm-service__halo,
+html body .gdm.gdm-bieres .gdm-beer__halo,
+html body .gdm .gdm-newsletter__hop,
+html body .gdm .gdm-newsletter__glow {
+  display: none !important;
+}
+html body .gdm-grain::after,
+html body .gdm-grain:after {
+  content: none !important;
+}
+html body .gdm .gdm-stamp { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+html body .gdm .gdm-stamp__ring { animation: none; }
+
+/* Apparitions au défilement : le contenu est visible tout de suite */
+html body .gdm [data-gdm-reveal],
+html body .gdm [data-gdm-reveal].is-pending,
+html body .gdm [data-gdm-reveal].is-in {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+/* Pas de soulèvement ni d'ombre lumineuse au survol */
+html body .gdm .gdm-btn,
+html body .gdm .gdm-btn--primary:hover,
+html body .gdm .gdm-card,
+html body .gdm .gdm-card:hover {
+  box-shadow: none;
+  transform: none;
+}
+html body .gdm .gdm-pill::before,
+html body .gdm .gdm-pill:before { box-shadow: none; }
+
+/* ---------- Titres ---------- */
+/* Taille ramenée à l'échelle du contenu */
+html body .gdm .gdm-title {
+  font-size: clamp(28px, 20px + 1.6vw, 42px);
+  line-height: 1.1;
+}
+/* Le mot en <em> n'est plus coloré : une seule couleur par titre */
+html body .gdm .gdm-title em,
+html body .gdm .gdm-title i {
+  color: inherit;
+  font-style: normal;
+}
+/* Exception : la ligne d'accroche du titre principal de l'accueil */
+html body .gdm.gdm-hero .gdm-title em { color: var(--gdm-accent); }
+html body .gdm.gdm-hero .gdm-hero__title {
+  font-size: clamp(40px, 22px + 4vw, 80px);
+  line-height: 1.05;
+}
+@media (max-width: 749px) {
+  html body .gdm .gdm-title { font-size: clamp(26px, 7.5vw, 34px); }
+  html body .gdm.gdm-hero .gdm-hero__title { font-size: clamp(34px, 10vw, 44px); }
+}
+
+/* ---------- Accueil : photo d'ouverture ---------- */
+/* Voile uni plutôt que dégradé orangé : la photo de brassage reste lisible */
+html body .gdm.gdm-hero .gdm-hero__shade {
+  background: linear-gradient(90deg, rgb(13 13 13 / .82) 0%, rgb(13 13 13 / .55) 55%, rgb(13 13 13 / .25) 100%);
+}
+@media (max-width: 749px) {
+  html body .gdm.gdm-hero .gdm-hero__shade { background: rgb(13 13 13 / .62); }
+}
+
+/* ---------- Cartes : moins nombreuses, plus plates ---------- */
+html body .gdm .gdm-card {
+  border-radius: var(--gdm-radius);
+  background: var(--gdm-surface);
+}
+
+/* Bouteilles : fond uni derrière les étiquettes */
+html body .gdm.gdm-bieres .gdm-beer__media { background: var(--gdm-surface); }
+
+/* Location de tireuse : photo sans cadre lumineux */
+html body .gdm.gdm-service .gdm-service__frame {
+  border-radius: var(--gdm-radius);
+  box-shadow: none;
+}
+html body .gdm.gdm-service .gdm-service__frame::after,
+html body .gdm.gdm-service .gdm-service__frame:after { box-shadow: inset 0 0 0 1px var(--gdm-border); }
+html body .gdm.gdm-service .gdm-service__stat {
+  border-color: var(--gdm-border);
+  border-radius: var(--gdm-radius-sm);
+  background: transparent;
+}
+html body .gdm.gdm-service .gdm-service__stat-label { font-size: 13px; letter-spacing: 0; text-transform: none; text-wrap: balance; }
+
+/* Horaires du brewpub : encadré simple */
+html body .gdm.gdm-brewpub .gdm-brewpub__hours {
+  border-radius: var(--gdm-radius);
+  background: var(--gdm-surface);
+}
+
+/* Avis Untappd : cartes plates, note sans encart */
+html body .gdm.gdm-avis .gdm-review { border-radius: var(--gdm-radius); }
+html body .gdm.gdm-avis .gdm-review:hover { background: var(--gdm-surface); }
+html body .gdm.gdm-avis .gdm-avis__score {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+html body .gdm.gdm-avis .gdm-avis__score .gdm-rating__value,
+html body .gdm .gdm-rating__value { font-size: 44px; }
+html body .gdm.gdm-avis .gdm-review__avatar { background: var(--gdm-surface-2); color: var(--gdm-text); }
+html body .gdm.gdm-avis .gdm-avis__cta { background: var(--gdm-surface); }
+
+/* Lettre d'information : bandeau simple au lieu d'une carte lumineuse */
+html body .gdm.gdm-newsletter .gdm-newsletter__card {
+  padding: clamp(24px, 3vw, 36px) 0 0;
+  border: 0;
+  border-top: 1px solid var(--gdm-border);
+  border-radius: 0;
+  background: none;
+}
+html body .gdm.gdm-newsletter .gdm-newsletter__card > svg { display: none; }
+html body .gdm.gdm-newsletter .gdm-newsletter__row,
+html body .gdm.gdm-newsletter .gdm-newsletter__field { box-shadow: none; }
+html body .gdm.gdm-newsletter .gdm-newsletter__title { font-size: clamp(26px, 18px + 1.4vw, 36px); }
+
+/* Instagram : flux sans cadre */
+html body .gdm.gdm-apps .gdm-apps__frame {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Engagements (si la section est réactivée) : sans dégradé */
+html body .gdm.gdm-atouts--divided .gdm-atouts__list {
+  border-radius: var(--gdm-radius);
+  background: var(--gdm-surface);
+}
+html body .gdm.gdm-atouts .gdm-atouts__item:hover .gdm-atouts__media { box-shadow: none; transform: none; }
+
+/* FAQ : questions sans numérotation, en liste à filets (comme sur mobile) */
+html body .gdm.gdm-faq .gdm-faq__num { display: none; }
+html body .gdm.gdm-faq .gdm-faq__item,
+html body .gdm.gdm-faq .gdm-faq__item:hover,
+html body .gdm.gdm-faq .gdm-faq__item[open] {
+  border: 0;
+  border-bottom: 1px solid var(--gdm-border);
+  border-radius: 0;
+  background: none;
+}
+html body .gdm.gdm-faq .gdm-faq__question { padding-inline: 0; border-radius: 0; }
+html body .gdm.gdm-faq .gdm-faq__item[open] .gdm-faq__answer { animation: none; }
+
+/* ---------- En-tête ---------- */
+/* Badge « NEW » sur E-shop : n'apporte aucune information */
+html body .t4s_lb_nav { display: none !important; }
+
+/* ---------- Pied de page ---------- */
+html body .gdm-footer__brand-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+html body .gdm-footer__hours {
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 0;
+  background: none;
+}
+
+/* ---------- Mouvement réduit ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html body .gdm *,
+  html body .gdm *::before,
+  html body .gdm *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

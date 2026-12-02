@@ -1,0 +1,687 @@
+<!-- ============================================================
+     LE GUÉ DES MOINES — PAGE BRASSERIE v2
+     Custom Liquid · Shopify · leguedesmoines.com
+     ============================================================ -->
+
+<!-- ── Polices ── -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&amp;family=DM+Sans:wght@400;500;600&amp;display=swap">
+
+<!-- ── Schemas JSON-LD ── -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Brewery",
+  "name": "Le Gué des Moines",
+  "description": "Brasserie artisanale fondée en 2016 à Bruguières, au nord de Toulouse. 10 bières artisanales, brewpub ouvert au public, visites guidées et location de tireuse.",
+  "url": "https://leguedesmoines.com/pages/brasserie-le-gue-des-moines",
+  "logo": "https://cdn.shopify.com/s/files/1/0864/4604/7574/files/BL.png?v=1771491433",
+  "image": "https://cdn.shopify.com/s/files/1/0864/4604/7574/files/WhatsApp_Image_2026-04-24_at_08.29.58.jpg?v=1777018896",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "31 rue de la Briqueterie",
+    "addressLocality": "Bruguières",
+    "postalCode": "31150",
+    "addressCountry": "FR"
+  },
+  "geo": { "@type": "GeoCoordinates", "latitude": "43.7295", "longitude": "1.4135" },
+  "telephone": "+33967489963",
+  "email": "brasserieguedesmoines@gmail.com",
+  "foundingDate": "2016",
+  "founder": [
+    { "@type": "Person", "name": "Martial" },
+    { "@type": "Person", "name": "Sophie" }
+  ],
+  "sameAs": [
+    "https://www.instagram.com/leguedesmoines/",
+    "https://www.facebook.com/leguedesmoines/",
+    "https://untappd.com/v/le-gue-des-moines/4578369"
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://leguedesmoines.com/" },
+    { "@type": "ListItem", "position": 2, "name": "La Brasserie", "item": "https://leguedesmoines.com/pages/brasserie-le-gue-des-moines" }
+  ]
+}
+</script>
+
+<style>
+/* ============================================================
+   DESIGN SYSTEM
+   ============================================================ */
+:root {
+  --acc:   #FF9900;
+  --acc-g: rgba(255,153,0,0.10);
+  --acc-b: rgba(255,153,0,0.28);
+  --c:     #161616;
+  --ln:    rgba(255,255,255,0.09);
+  --ln-h:  rgba(255,153,0,0.35);
+  --tx:    #f2f0ec;
+  --mu:    rgba(242,240,236,0.72);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+.br { font-family: 'DM Sans', sans-serif; color: var(--tx); background: transparent; }
+
+/* ── Utilitaires ── */
+.kicker {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--acc); background: var(--acc-g);
+  border: 1px solid var(--acc-b); border-radius: 999px;
+  padding: 4px 12px 4px 8px; margin-bottom: 16px;
+}
+.kicker::before {
+  content: ''; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--acc); flex-shrink: 0;
+}
+.sec-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(28px, 4vw, 44px); font-weight: 800;
+  text-transform: uppercase; line-height: 1; color: var(--tx);
+  margin-bottom: 20px;
+}
+.sec-title em { font-style: normal; color: var(--acc); }
+.sep { height: 1px; background: var(--ln); margin: 0 0 56px; }
+
+/* Boutons */
+.btn-p {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--acc); color: #fff;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px; font-weight: 800;
+  letter-spacing: .04em; text-transform: uppercase;
+  text-decoration: none; border-radius: 999px;
+  padding: 13px 28px; border: none; transition: opacity .2s;
+}
+.btn-p:hover { opacity: .85; }
+.btn-s {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: transparent; color: var(--tx);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase;
+  text-decoration: none; border-radius: 999px;
+  padding: 12px 28px; border: 1px solid rgba(255,255,255,0.18);
+  transition: border-color .2s, color .2s;
+}
+.btn-s:hover { border-color: var(--acc); color: var(--acc); }
+
+/* ============================================================
+   1. BREADCRUMB
+   ============================================================ */
+.br__bc {
+  padding: 16px 0 0; font-size: 12px; color: var(--mu);
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.br__bc a { color: var(--mu); text-decoration: none; transition: color .15s; }
+.br__bc a:hover { color: var(--acc); }
+.br__bc span[aria-current] { color: var(--tx); }
+.br__bc-sep { opacity: .35; }
+
+/* ============================================================
+   2. HERO
+   ============================================================ */
+.br__hero {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 40px; align-items: center; padding: 48px 0 56px;
+}
+.br__hero-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(42px, 6vw, 72px); font-weight: 800;
+  line-height: .95; text-transform: uppercase;
+  letter-spacing: -.01em; color: var(--tx); margin-bottom: 20px;
+}
+.br__hero-title em { font-style: normal; color: var(--acc); }
+.br__hero-desc {
+  font-size: 15px; line-height: 1.65; color: var(--mu);
+  margin-bottom: 28px; max-width: 480px;
+}
+.br__hero-ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+.br__hero-img {
+  position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 4/3;
+  border: 1px solid var(--ln);
+}
+.br__hero-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ============================================================
+   3. STATS BAR
+   ============================================================ */
+.br__stats {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 1px; background: var(--ln);
+  border: 1px solid var(--ln); border-radius: 16px;
+  overflow: hidden; margin-bottom: 64px;
+}
+.br__stat { background: var(--c); padding: 24px 20px; text-align: center; }
+.br__stat-val {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 36px; font-weight: 800; color: var(--acc);
+  line-height: 1; display: block; margin-bottom: 4px;
+}
+.br__stat-label { font-size: 11.5px; color: var(--mu); text-transform: uppercase; letter-spacing: .05em; }
+
+/* ============================================================
+   4. HISTOIRE
+   ============================================================ */
+.br__histoire {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 48px; align-items: start; margin-bottom: 64px;
+}
+/* Colonne image sticky */
+.br__histoire-imgs {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  padding: 18px;
+}
+.br__histoire-imgs::before {
+  content: '';
+  position: absolute; inset: -20px;
+  background: radial-gradient(ellipse at 50% 60%, rgba(255,153,0,0.12) 0%, transparent 70%);
+  pointer-events: none; z-index: 0; border-radius: 32px;
+}
+.br__histoire-img {
+  border-radius: 20px; overflow: hidden;
+  position: relative; z-index: 1;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,153,0,0.15);
+  transition: transform .4s cubic-bezier(.22,.68,0,1.2), box-shadow .4s;
+  aspect-ratio: 4/3;
+}
+.br__histoire-img:hover {
+  transform: scale(1.02) translateY(-3px);
+  box-shadow: 0 16px 56px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,153,0,0.35);
+}
+.br__histoire-img img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: transform .5s cubic-bezier(.22,.68,0,1.2);
+}
+.br__histoire-img:hover img { transform: scale(1.04); }
+.br__histoire-img::before {
+  content: ''; position: absolute;
+  bottom: 0; left: 0; right: 0; height: 45%;
+  background: linear-gradient(to top, rgba(13,13,13,.72) 0%, transparent 100%);
+  z-index: 2; pointer-events: none;
+}
+/* Coins décoratifs */
+.gdm-corner { position: absolute; width: 22px; height: 22px; z-index: 4; pointer-events: none; }
+.gdm-corner--tl { top: 0; left: 0; border-top: 2px solid var(--acc); border-left: 2px solid var(--acc); border-radius: 4px 0 0 0; }
+.gdm-corner--tr { top: 0; right: 0; border-top: 2px solid var(--acc); border-right: 2px solid var(--acc); border-radius: 0 4px 0 0; }
+.gdm-corner--bl { bottom: 0; left: 0; border-bottom: 2px solid var(--acc); border-left: 2px solid var(--acc); border-radius: 0 0 0 4px; }
+.gdm-corner--br { bottom: 0; right: 0; border-bottom: 2px solid var(--acc); border-right: 2px solid var(--acc); border-radius: 0 0 4px 0; }
+.gdm-yr {
+  position: absolute; right: -10px; top: 50%;
+  transform: translateY(-50%) rotate(90deg);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px; font-weight: 800; letter-spacing: .2em;
+  color: var(--acc); opacity: .55;
+  white-space: nowrap; z-index: 4; pointer-events: none;
+}
+.img-tag {
+  position: absolute; z-index: 10;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px; font-weight: 600; color: var(--tx);
+  background: rgba(13,13,13,0.82);
+  border: 1px solid rgba(255,153,0,0.28);
+  border-radius: 999px; padding: 5px 13px;
+  backdrop-filter: blur(8px); white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+}
+.img-tag--top { top: 14px; right: 14px; }
+.img-tag--bot { bottom: 14px; left: 14px; }
+
+/* Timeline */
+.br__timeline { margin: 28px 0; display: flex; flex-direction: column; gap: 0; }
+.br__tl-item { display: flex; gap: 16px; position: relative; padding-bottom: 20px; }
+.br__tl-item:last-child { padding-bottom: 0; }
+.br__tl-item:not(:last-child)::before {
+  content: ''; position: absolute; left: 15px; top: 28px; bottom: 0;
+  width: 1px; background: var(--ln);
+}
+.br__tl-dot {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--acc-g); border: 1px solid var(--acc-b);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.br__tl-year { font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 800; color: var(--acc); }
+.br__tl-head { font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 700; color: var(--tx); text-transform: uppercase; margin-bottom: 2px; }
+.br__tl-desc { font-size: 12.5px; color: var(--mu); line-height: 1.5; }
+.br__histoire-text { font-size: 14.5px; line-height: 1.7; color: var(--mu); margin-bottom: 16px; }
+.br__histoire-text strong { color: var(--tx); font-weight: 600; }
+
+/* ============================================================
+   5. SAVOIR-FAIRE
+   ============================================================ */
+.br__savoir { margin-bottom: 64px; }
+.br__savoir-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
+.card {
+  background: var(--c); border: 1px solid var(--ln);
+  border-radius: 16px; padding: 24px;
+  position: relative; overflow: hidden;
+  transition: transform .2s, border-color .2s;
+}
+.card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--acc); opacity: 0; transition: opacity .2s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--ln-h); }
+.card:hover::before { opacity: 1; }
+.card-icon {
+  width: 40px; height: 40px;
+  background: var(--acc-g); border: 1px solid var(--acc-b);
+  border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  margin-bottom: 14px; font-size: 18px;
+}
+.card-title { font-family: 'Barlow Condensed', sans-serif; font-size: 17px; font-weight: 800; text-transform: uppercase; color: var(--tx); margin-bottom: 8px; }
+.card-desc { font-size: 13px; color: var(--mu); line-height: 1.6; }
+
+/* ============================================================
+   6. ORIGINES — 2 CARDS IMAGE
+   ============================================================ */
+.br__origines { margin-bottom: 64px; }
+.br__origines-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 14px; margin-top: 32px;
+}
+.origin-card {
+  position: relative; display: block;
+  border-radius: 20px; overflow: hidden;
+  aspect-ratio: 4/3; text-decoration: none;
+  border: 1px solid var(--ln); transition: border-color .3s;
+}
+.origin-card:hover { border-color: var(--ln-h); }
+.origin-card::before {
+  content: ''; position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: var(--acc); opacity: 0;
+  transition: opacity .25s; z-index: 3;
+}
+.origin-card:hover::before { opacity: 1; }
+.origin-card__img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: transform .55s cubic-bezier(.22,.68,0,1.2);
+}
+.origin-card:hover .origin-card__img { transform: scale(1.05); }
+.origin-card__overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(13,13,13,.92) 0%, rgba(13,13,13,.55) 40%, rgba(13,13,13,.10) 100%);
+  transition: background .3s;
+}
+.origin-card:hover .origin-card__overlay {
+  background: linear-gradient(to top, rgba(13,13,13,.95) 0%, rgba(13,13,13,.60) 40%, rgba(255,153,0,.06) 100%);
+}
+.origin-card__content {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 28px 24px; z-index: 2;
+}
+.origin-card__tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px; font-weight: 600; color: var(--tx);
+  background: rgba(13,13,13,.75);
+  border: 1px solid rgba(255,153,0,.28);
+  border-radius: 999px; padding: 4px 12px;
+  backdrop-filter: blur(8px); margin-bottom: 10px;
+}
+.origin-card__title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(22px, 2.5vw, 30px); font-weight: 800;
+  text-transform: uppercase; line-height: 1.05; color: var(--tx); margin-bottom: 8px;
+}
+.origin-card__title em { font-style: normal; color: var(--acc); }
+.origin-card__desc {
+  font-size: 13px; line-height: 1.5; color: var(--mu);
+  margin-bottom: 16px; max-width: 340px;
+  opacity: 0; transform: translateY(6px);
+  transition: opacity .3s .05s, transform .3s .05s;
+}
+.origin-card:hover .origin-card__desc { opacity: 1; transform: translateY(0); }
+.origin-card__cta {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 13px; font-weight: 800;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--acc); transition: gap .2s;
+}
+.origin-card:hover .origin-card__cta { gap: 12px; }
+.origin-card__arrow {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--acc-g); border: 1px solid var(--acc-b);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; transition: background .2s, transform .2s;
+}
+.origin-card:hover .origin-card__arrow { background: var(--acc); transform: translateX(2px); }
+
+/* ============================================================
+   7. ÉQUIPE
+   ============================================================ */
+.br__equipe { margin-bottom: 64px; }
+.br__equipe-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 32px; }
+.team-card {
+  background: var(--c); border: 1px solid var(--ln);
+  border-radius: 14px; overflow: hidden;
+  transition: transform .2s, border-color .2s;
+}
+.team-card:hover { transform: translateY(-3px); border-color: var(--ln-h); }
+.team-card img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+.team-info { padding: 12px 14px; border-top: 1px solid var(--ln); }
+.team-name { font-family: 'Barlow Condensed', sans-serif; font-size: 15px; font-weight: 800; text-transform: uppercase; color: var(--tx); display: block; }
+.team-role { font-size: 11.5px; color: var(--mu); }
+
+/* ============================================================
+   8. NOS BIÈRES
+   ============================================================ */
+/* ============================================================
+   8. CLOSING — PHOTO STICKY + CTA
+   ============================================================ */
+.br__closing {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 40px; align-items: center; margin-bottom: 0;
+}
+.br__closing-img {
+  position: relative; padding: 18px;
+}
+.br__closing-img::before {
+  content: ''; position: absolute; inset: -20px;
+  background: radial-gradient(ellipse at 50% 60%, rgba(255,153,0,0.12) 0%, transparent 70%);
+  pointer-events: none; z-index: 0; border-radius: 32px;
+}
+
+/* ============================================================
+   9. CTA FINAL
+   ============================================================ */
+.br__cta {
+  background: #141414; border: 1px solid var(--ln);
+  border-radius: 20px; padding: 48px 40px;
+  text-align: center; margin-bottom: 24px;
+  position: relative; overflow: hidden;
+}
+.br__cta::before {
+  content: ''; position: absolute; top: -80px; left: 50%;
+  transform: translateX(-50%);
+  width: 400px; height: 200px;
+  background: radial-gradient(ellipse, rgba(255,153,0,.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+.br__cta-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(28px, 4vw, 42px); font-weight: 800;
+  text-transform: uppercase; color: var(--tx); margin-bottom: 12px; position: relative;
+}
+.br__cta-title em { font-style: normal; color: var(--acc); }
+.br__cta-desc { font-size: 14px; color: var(--mu); margin-bottom: 28px; position: relative; }
+.br__cta-btns { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; position: relative; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 900px) {
+  .br__hero { grid-template-columns: 1fr; }
+  .br__hero-img { aspect-ratio: 16/9; }
+  .br__histoire { grid-template-columns: 1fr; }
+  .br__histoire-imgs { position: relative; top: auto; }
+  .br__histoire-img { aspect-ratio: 16/9; }
+  .br__stats { grid-template-columns: repeat(2, 1fr); }
+  .br__savoir-grid { grid-template-columns: 1fr 1fr; }
+  .br__equipe-grid { grid-template-columns: repeat(3, 1fr); }
+  .br__closing { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .br__hero { padding: 32px 0 40px; }
+  .br__stats { grid-template-columns: 1fr 1fr; }
+  .br__savoir-grid { grid-template-columns: 1fr; }
+  .br__equipe-grid { grid-template-columns: repeat(2, 1fr); }
+  .br__origines-grid { grid-template-columns: 1fr; }
+  .origin-card { aspect-ratio: 16/9; }
+  .origin-card__desc { opacity: 1; transform: none; }
+  .br__cta { padding: 36px 24px; }
+}
+</style>
+
+<div class="br">
+
+  <!-- ── 1. BREADCRUMB ── -->
+  <nav class="br__bc" aria-label="Fil d'Ariane">
+    <a href="/">Accueil</a>
+    <span class="br__bc-sep" aria-hidden="true">›</span>
+    <span aria-current="page">La Brasserie</span>
+  </nav>
+
+  <!-- ── 2. HERO ── -->
+  <div class="br__hero">
+    <div>
+      <div class="kicker">Brasserie artisanale · Bruguières (31)</div>
+      <h1 class="br__hero-title">Brasserie<br><em>artisanale</em><br>à Bruguières<br>(nord Toulouse)</h1>
+      <p class="br__hero-desc">Fondée en 2016 par Martial et Sophie à Bruguières, Le Gué des Moines brasse 10 bières artisanales dans l'ancienne Briqueterie. Brewpub ouvert au public, visites guidées, bières disponibles sur place et en ligne.</p>
+      <div class="br__hero-ctas">
+        <a href="/pages/brewpub" class="btn-p">Visiter le brewpub</a>
+        <a href="/collections/bieres-artisanales-du-gue-des-moines" class="btn-s">Nos bières</a>
+      </div>
+    </div>
+    <div class="br__hero-img">
+      <img src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/BRASSERIE_ARTISANAL_LE_GUE_DES_MOINES_9e8b0033-e237-4d43-a3a0-75f2ece76781.webp?v=1730104704" alt="Brasserie artisanale Le Gué des Moines à Bruguières, nord de Toulouse" width="600" height="450" loading="eager">
+    </div>
+  </div>
+
+  <!-- ── 3. STATS BAR ── -->
+  <div class="br__stats">
+    <div class="br__stat">
+      <span class="br__stat-val">2016</span>
+      <span class="br__stat-label">Année de fondation</span>
+    </div>
+    <div class="br__stat">
+      <span class="br__stat-val">10</span>
+      <span class="br__stat-label">Bières permanentes</span>
+    </div>
+    <div class="br__stat">
+      <span class="br__stat-val">2245</span>
+      <span class="br__stat-label">Check-ins Untappd</span>
+    </div>
+    <div class="br__stat">
+      <span class="br__stat-val">3.66<span style="font-size:.6em;opacity:.6;">/5</span></span>
+      <span class="br__stat-label">Note Untappd</span>
+    </div>
+  </div>
+
+  <!-- ── 4. HISTOIRE ── -->
+  <div class="br__histoire">
+
+    <!-- Image sticky -->
+    <div class="br__histoire-imgs">
+      <span class="gdm-corner gdm-corner--tl"></span>
+      <span class="gdm-corner gdm-corner--tr"></span>
+      <span class="gdm-corner gdm-corner--bl"></span>
+      <span class="gdm-corner gdm-corner--br"></span>
+      <div class="gdm-yr">DEPUIS 2016</div>
+      <div class="br__histoire-img">
+        <img src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/brasserie_le_gue_des_moines_toulouse.jpg?v=1777877244" alt="Brasserie artisanale Le Gué des Moines à Bruguières, nord de Toulouse" width="400" height="300" loading="lazy">
+        <div class="img-tag img-tag--top">🍺 Brasserie artisanale</div>
+        <div class="img-tag img-tag--bot">📍 Bruguières · 31150</div>
+      </div>
+    </div>
+
+    <!-- Texte + timeline -->
+    <div>
+      <div class="kicker">Notre histoire</div>
+      <h2 class="sec-title">Née d'une<br>passion, <em>brassée</em><br>à Bruguières</h2>
+      <p class="br__histoire-text">Tout commence dans la cuisine de <strong>Martial</strong>, passionné de bières artisanales. En 2015, il franchit le pas et se forme professionnellement à <strong>l'IFBM de Nancy</strong>, puis en pratique à la brasserie Saint Germain.</p>
+      <p class="br__histoire-text">Avec sa compagne <strong>Sophie</strong>, il fonde Le Gué des Moines en août 2016. La brasserie prend racine dans <strong>l'ancienne Briqueterie de Bruguières</strong>, au nord de Toulouse, et y développe une gamme de bières artisanales ancrées dans le terroir occitan.</p>
+      <div class="br__timeline">
+        <div class="br__tl-item">
+          <div class="br__tl-dot"><span class="br__tl-year">2015</span></div>
+          <div>
+            <div class="br__tl-head">Formation IFBM Nancy</div>
+            <p class="br__tl-desc">Martial se forme à l'Institut Français des Boissons, de la Brasserie et de la Malterie.</p>
+          </div>
+        </div>
+        <div class="br__tl-item">
+          <div class="br__tl-dot"><span class="br__tl-year">2016</span></div>
+          <div>
+            <div class="br__tl-head">Fondation de la brasserie</div>
+            <p class="br__tl-desc">Ouverture du Gué des Moines dans l'ancienne Briqueterie de Bruguières (31150).</p>
+          </div>
+        </div>
+        <div class="br__tl-item">
+          <div class="br__tl-dot"><span class="br__tl-year">2020</span></div>
+          <div>
+            <div class="br__tl-head">Ouverture du Brewpub</div>
+            <p class="br__tl-desc">Le bar ouvre ses portes — bières à la pression, tapas, matchs diffusés, concerts live.</p>
+          </div>
+        </div>
+        <div class="br__tl-item">
+          <div class="br__tl-dot"><span class="br__tl-year">2024</span></div>
+          <div>
+            <div class="br__tl-head">10 bières à la gamme</div>
+            <p class="br__tl-desc">IPA, NEIPA, Blonde, Sour, Stout, Triple… une gamme complète qui continue de s'étoffer.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ── 5. SAVOIR-FAIRE ── -->
+  <div class="br__savoir">
+    <div class="kicker">Notre savoir-faire</div>
+    <h2 class="sec-title">Ce qui nous<br><em>distingue</em>
+</h2>
+    <div class="br__savoir-grid">
+      <div class="card">
+        <div class="card-icon">🌾</div>
+        <div class="card-title">Ingrédients sélectionnés</div>
+        <p class="card-desc">Malts, houblons et levures choisis avec soin. Chaque recette est conçue pour révéler des profils aromatiques nets et distinctifs.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🧪</div>
+        <div class="card-title">Recettes originales</div>
+        <p class="card-desc">10 bières permanentes et des éphémères régulières — des créations 100% maison, sans compromis sur la qualité.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🏭</div>
+        <div class="card-title">Production locale</div>
+        <p class="card-desc">Brassée et embouteillée à Bruguières. Circuit court, distribution locale et vente directe au brewpub et en click &amp; collect.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🍺</div>
+        <div class="card-title">Brewpub ouvert au public</div>
+        <p class="card-desc">Venez déguster nos bières à la source. Plus de 10 références à la pression, mar–sam dès 16h.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔭</div>
+        <div class="card-title">Visites guidées</div>
+        <p class="card-desc">Découvrez les coulisses du brassage lors de nos visites mensuelles — dégustation incluse.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎪</div>
+        <div class="card-title">Guinguette &amp; concerts</div>
+        <p class="card-desc">En été, la brasserie se transforme : guinguette en plein air, concerts live, soirées à thème. Unique dans le nord toulousain.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ── 6. ORIGINES — 2 CARDS IMAGE ── -->
+  <div class="br__origines">
+    <div class="kicker">Notre histoire</div>
+    <h2 class="sec-title">Les <em>origines</em><br>du Gué des Moines</h2>
+    <div class="br__origines-grid">
+
+      <!-- Card 1 — La Briqueterie -->
+      <a href="/pages/la-briqueterie" class="origin-card">
+        <img class="origin-card__img" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/19_1911_la_briqueterie.jpg?v=1778055724" alt="L'ancienne Briqueterie de Bruguières — lieu de la brasserie Le Gué des Moines" width="600" height="450" loading="lazy">
+        <div class="origin-card__overlay"></div>
+        <div class="origin-card__content">
+          <div class="origin-card__tag">🏭 Le lieu</div>
+          <h3 class="origin-card__title">L'ancienne<br><em>Briqueterie</em>
+</h3>
+          <p class="origin-card__desc">Un bâtiment industriel centenaire reconverti en brasserie artisanale, au cœur de Bruguières.</p>
+          <div class="origin-card__cta">
+            Découvrir l'histoire du lieu
+            <span class="origin-card__arrow">→</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 2 — Pourquoi Le Gué des Moines -->
+      <a href="/pages/pourquoi-le-gue-des-moines" class="origin-card">
+        <img class="origin-card__img" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/eglise-1024x725.jpg?v=1778055836" alt="Martial et Sophie, fondateurs de la brasserie Le Gué des Moines" width="600" height="450" loading="lazy">
+        <div class="origin-card__overlay"></div>
+        <div class="origin-card__content">
+          <div class="origin-card__tag">🍺 Le nom</div>
+          <h3 class="origin-card__title">Pourquoi<br><em>Le Gué</em><br>des Moines ?</h3>
+          <p class="origin-card__desc">Derrière ce nom se cache une histoire locale et une philosophie — celle d'un passage, d'un lieu de rencontre.</p>
+          <div class="origin-card__cta">
+            Découvrir l'origine du nom
+            <span class="origin-card__arrow">→</span>
+          </div>
+        </div>
+      </a>
+
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ── 7. ÉQUIPE ── -->
+  <div class="br__equipe">
+    <div class="kicker">L'équipe</div>
+    <h2 class="sec-title">Des <em>passionnés</em><br>derrière chaque bière</h2>
+    <div class="br__equipe-grid">
+      <div class="team-card">
+        <img src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/2.webp?v=1738831636" alt="Martial, brasseur et patron du Gué des Moines" width="200" height="200" loading="lazy">
+        <div class="team-info">
+<span class="team-name">Martial</span> <span class="team-role">Brasseur &amp; patron</span>
+</div>
+      </div>
+      <div class="team-card">
+        <img src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/4.webp?v=1738831635" alt="Sophie, cheffe du bar Le Gué des Moines" width="200" height="200" loading="lazy">
+        <div class="team-info">
+<span class="team-name">Sophie</span> <span class="team-role">Cheffe du bar</span>
+</div>
+      </div>
+      <div class="team-card">
+        <img src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/6.webp?v=1738831635" alt="Kyllian, communication Le Gué des Moines" width="200" height="200" loading="lazy">
+        <div class="team-info">
+<span class="team-name">Kyllian</span> <span class="team-role">Communication</span>
+</div>
+      </div>
+      <div class="team-card">
+        <img src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/5.webp?v=1738831635" alt="Ninou, mascotte Le Gué des Moines" width="200" height="200" loading="lazy">
+        <div class="team-info">
+<span class="team-name">Ninou</span> <span class="team-role">Mascotte</span>
+</div>
+      </div>
+      <div class="team-card">
+        <img src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/Post_INSTA_HOPPY_1.png?v=1739357841" alt="Killian, commercial Le Gué des Moines" width="200" height="200" loading="lazy">
+        <div class="team-info">
+<span class="team-name">Killian</span> <span class="team-role">Commercial</span>
+</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ── 8. CTA FINAL ── -->
+  <div class="br__cta">
+    <h2 class="br__cta-title">Venez nous rendre <em>visite</em>
+</h2>
+    <p class="br__cta-desc">Brewpub ouvert mar–sam dès 16h · 31 rue de la Briqueterie, Bruguières (31150) · 09 67 48 99 63</p>
+    <div class="br__cta-btns">
+      <a href="/pages/brewpub" class="btn-p">Le brewpub &amp; les horaires</a>
+      <a href="/blogs/evenement" class="btn-s">Visites guidées &amp; agenda</a>
+      <a href="/pages/contact" class="btn-s">Nous contacter</a>
+    </div>
+  </div>
+
+</div>
