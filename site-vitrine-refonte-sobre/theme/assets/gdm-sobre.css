@@ -95,6 +95,20 @@ html body .gdm .gdm-card {
 /* Bouteilles : fond uni derrière les étiquettes */
 html body .gdm.gdm-bieres .gdm-beer__media { background: var(--gdm-surface); }
 
+/* Bandeau de bouteilles (« Nos bières », « Nos autres bières ») : sans flèches.
+   Sur ordinateur, toute la gamme tient sur la largeur de l'écran ; sur téléphone,
+   on fait défiler au doigt. */
+html body .gdm.gdm-vitrine .gdm-vitrine__arrow { display: none !important; }
+@media (min-width: 990px) {
+  html body .gdm.gdm-vitrine { --vt-h: min(var(--vt-h-dk), calc((100vw - 96px) / 9 * 2.6)); }
+  html body .gdm.gdm-vitrine .gdm-vitrine__track {
+    justify-content: center;
+    padding-inline: clamp(16px, 3vw, 48px);
+    overflow-x: hidden;
+  }
+  html body .gdm.gdm-vitrine .gdm-vitrine__item { flex: 1 1 0; min-width: 0; max-width: 240px; }
+}
+
 /* Location de tireuse : photo sans cadre lumineux */
 html body .gdm.gdm-service .gdm-service__frame {
   border-radius: var(--gdm-radius);

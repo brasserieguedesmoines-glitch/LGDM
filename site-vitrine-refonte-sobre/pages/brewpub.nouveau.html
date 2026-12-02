@@ -378,6 +378,12 @@
 .faq-item summary, .gdm-faq-item summary {
   font-family: var(--gdm-site-body, 'Inter', system-ui, sans-serif) !important; text-transform: none !important;
   font-weight: 600 !important; font-size: 15px !important; letter-spacing: 0 !important; }
+
+/* Repères visuels */
+.pg-ico { display: block; flex: none; width: 24px; height: 24px; margin-bottom: 14px; color: var(--acc); }
+.gdm-tr__form-info-item .pg-ico { width: 20px; height: 20px; margin: 1px 0 0; }
+.biere-thumb { position: relative; flex: none; width: 30px; height: 54px; overflow: hidden; border-radius: 3px; background: #0d0d0d; }
+.biere-thumb img { position: absolute; left: -58.5px; top: -73px; width: 146px; height: 146px; max-width: none; }
 </style>
 <div class="bp">
 <!-- ── 1. BREADCRUMB ── -->
@@ -435,35 +441,35 @@
 
 <h2 class="sec-title">Ce qu'on trouve au brewpub</h2>
 <div class="bp__ambiance-grid">
-<div class="card">
+<div class="card"><svg aria-hidden="true" class="pg-ico" fill="none" focusable="false" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="24"><path d="M6 8h10v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"></path><path d="M16 11h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2"></path><path d="M6 8a2.5 2.5 0 0 1 2.5-3.5 3 3 0 0 1 5 0A2.5 2.5 0 0 1 16 8"></path><path d="M9.5 12v5M12.5 12v5"></path></svg>
 
 <div class="card-title">Les bières à la pression</div>
 <p class="card-desc">Les bières de la brasserie au robinet : IPA, NEIPA, blonde, stout, triple et les éphémères du moment. Demandez conseil au comptoir.</p>
 <a class="card-link" href="/collections/bieres-artisanales-du-gue-des-moines">Voir la gamme →</a>
 </div>
-<div class="card">
+<div class="card"><svg aria-hidden="true" class="pg-ico" fill="none" focusable="false" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="24"><path d="M7 3v7a2 2 0 0 0 2 2v9"></path><path d="M11 3v7a2 2 0 0 1-2 2"></path><path d="M9 3v5"></path><path d="M17 21V3c-2 1.5-3 4-3 7v3h3"></path></svg>
 
 <div class="card-title">Tapas &amp; planches</div>
 <p class="card-desc">Tapas et planches à partager, avec des produits de la région.</p>
 </div>
-<div class="card">
+<div class="card"><svg aria-hidden="true" class="pg-ico" fill="none" focusable="false" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="24"><rect height="12" rx="2" width="18" x="3" y="4"></rect><path d="M8 20h8M12 16v4"></path></svg>
 
 <div class="card-title">Matchs diffusés</div>
 <p class="card-desc">Rugby, football et grandes compétitions, diffusés en direct selon la programmation.</p>
 <a class="card-link" href="/blogs/evenement">Voir le programme →</a>
 </div>
-<div class="card">
+<div class="card"><svg aria-hidden="true" class="pg-ico" fill="none" focusable="false" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="24"><path d="M9 18V6l11-2v12"></path><circle cx="6.5" cy="18" r="2.5"></circle><circle cx="17.5" cy="16" r="2.5"></circle></svg>
 
 <div class="card-title">Concerts live</div>
 <p class="card-desc">Des concerts dans la brasserie. Les dates sont dans l'agenda.</p>
 <a class="card-link" href="/blogs/evenement">L'agenda →</a>
 </div>
-<div class="card">
+<div class="card"><svg aria-hidden="true" class="pg-ico" fill="none" focusable="false" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
 
 <div class="card-title">Guinguette d'été</div>
 <p class="card-desc">En saison, la brasserie s'ouvre sur l'extérieur : guinguette en plein air, terrasse et soirées à thème.</p>
 </div>
-<div class="card">
+<div class="card"><svg aria-hidden="true" class="pg-ico" fill="none" focusable="false" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" viewbox="0 0 24 24" width="24"><path d="M5 8h14l-1 13H6z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg>
 
 <div class="card-title">À emporter &amp; événements</div>
 <p class="card-desc">Toutes les bières disponibles en bouteilles à emporter. <a href="/pages/location-de-tireuse-toulouse-31" style="color:var(--acc);text-decoration:none;">Location de tireuse</a> pour vos événements privés.</p>
@@ -480,53 +486,53 @@
 <img alt="Becs à pression du brewpub Le Gué des Moines à Bruguières" height="375" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/BRASSERIE_ARTISANAL_LE_GUE_DES_MOINES_3_afb49456-691a-4fb8-97b0-a0b1bbde33ab.webp?v=1730104728" width="500"/>
 </div>
 <div class="bp__bieres-list">
-<a class="biere-row" href="/products/blonde-doccitanie">
+<a class="biere-row" href="/products/blonde-doccitanie"><span class="biere-thumb"><img alt="" height="146" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/LeGuedesMoine-LabelleSOUR33cL-Blonded_occ_1.webp?v=1738752585&amp;width=300" width="146"/></span>
 
 <span class="biere-info"><span class="biere-name">Blonde d'Occitanie</span><span class="biere-type">Blonde · légère · dorée</span></span>
 <span class="biere-arr">→</span>
 </a>
-<a class="biere-row" href="/products/le-gue-des-moine-labelle-ipa-33cl-ipa">
+<a class="biere-row" href="/products/le-gue-des-moine-labelle-ipa-33cl-ipa"><span class="biere-thumb"><img alt="" height="146" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/LeGuedesMoine-LabelleIPA33cL-IPA.webp?v=1729669343&amp;width=300" width="146"/></span>
 
 <span class="biere-info"><span class="biere-name">Labelle IPA</span><span class="biere-type">IPA · houblonnée · aromatique</span></span>
 <span class="biere-arr">→</span>
 </a>
-<a class="biere-row" href="/products/le-gue-des-moine-labelle-neipa-33cl-neipa">
+<a class="biere-row" href="/products/le-gue-des-moine-labelle-neipa-33cl-neipa"><span class="biere-thumb"><img alt="" height="146" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/LeGuedesMoine-LabelleNeipa33cL-NEIPA.webp?v=1729669116&amp;width=300" width="146"/></span>
 
 <span class="biere-info"><span class="biere-name">Labelle NEIPA</span><span class="biere-type">NEIPA · juteuse · tropicale</span></span>
 <span class="biere-arr">→</span>
 </a>
-<a class="biere-row" href="/products/labelle-session-ipa">
+<a class="biere-row" href="/products/labelle-session-ipa"><span class="biere-thumb"><img alt="" height="146" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/LeGuedesMoine-LabelleSessionIPA33cL-SessionIPA.webp?v=1729758035&amp;width=300" width="146"/></span>
 
 <span class="biere-info"><span class="biere-name">Labelle Session IPA</span><span class="biere-type">Session IPA · légère · désaltérante</span></span>
 <span class="biere-arr">→</span>
 </a>
-<a class="biere-row" href="/products/roi-de-coeur">
+<a class="biere-row" href="/products/roi-de-coeur"><span class="biere-thumb"><img alt="" height="146" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/LeGuedesMoine-Roidecoeur33cL-WestCoastIPA.webp?v=1729761876&amp;width=300" width="146"/></span>
 
 <span class="biere-info"><span class="biere-name">Roi de Cœur</span><span class="biere-type">West Coast IPA · amère · résineuse</span></span>
 <span class="biere-arr">→</span>
 </a>
-<a class="biere-row" href="/products/dame-de-coeur">
+<a class="biere-row" href="/products/dame-de-coeur"><span class="biere-thumb"><img alt="" height="146" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/GuedesMoines-Damedecoeur33cL-Triple_1f978acd-fa6d-424f-b785-70c10c2ea7da.webp?v=1729761673&amp;width=300" width="146"/></span>
 
 <span class="biere-info"><span class="biere-name">Dame de Cœur</span><span class="biere-type">Triple · complexe · puissante</span></span>
 <span class="biere-arr">→</span>
 </a>
-<a class="biere-row" href="/products/serie-noire">
+<a class="biere-row" href="/products/serie-noire"><span class="biere-thumb"><img alt="" height="146" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/LeGuedesMoine-LabelleSOUR33cL-SerieNoire_1.webp?v=1738752536&amp;width=300" width="146"/></span>
 
 <span class="biere-info"><span class="biere-name">Série Noire</span><span class="biere-type">Stout tourbé · fumé · 7.5%</span></span>
 <span class="biere-abv">7.5%</span>
 <span class="biere-arr">→</span>
 </a>
-<a class="biere-row" href="/products/game-over-1">
+<a class="biere-row" href="/products/game-over"><span class="biere-thumb"><img alt="" height="146" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/LeGuedesMoine-LabelleSOUR33cL-GameOver_1.webp?v=1738752554&amp;width=300" width="146"/></span>
 
 <span class="biere-info"><span class="biere-name">Game Over</span><span class="biere-type">5,8 % · 26 IBU</span></span>
 <span class="biere-arr">→</span>
 </a>
-<a class="biere-row" href="/products/preambule">
+<a class="biere-row" href="/products/preambule"><span class="biere-thumb"><img alt="" height="146" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/LeGuedesMoine-LabelleSOUR33cL-Preambule_1.webp?v=1738752567&amp;width=300" width="146"/></span>
 
 <span class="biere-info"><span class="biere-name">Préambule</span><span class="biere-type">5,8 % · 22 IBU</span></span>
 <span class="biere-arr">→</span>
 </a>
-<a class="biere-row" href="/products/game-over">
+<a class="biere-row" href="/products/super-power"><span class="biere-thumb"><img alt="" height="146" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/LeGuedesMoine-LabelleSOUR33cL-Superpower.webp?v=1729761994&amp;width=300" width="146"/></span>
 
 <span class="biere-info"><span class="biere-name">Super Power</span><span class="biere-type">8 % · 10 IBU</span></span>
 <span class="biere-arr">→</span>

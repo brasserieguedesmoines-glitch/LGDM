@@ -78,7 +78,9 @@ Fichiers dans `theme/` (identiques à ceux envoyés) :
   Brasserie et Tireuse telles qu'elles sont aujourd'hui : pastilles « Ouvert / Fermé » et
   « Le plus populaire », filets orange en haut des cartes, pictogrammes emoji, surtitres,
   coins et étiquettes sur les photos, mots colorés des titres, soulignement du fil
-  d'Ariane et des boutons.
+  d'Ariane et des boutons. Bandeau de bouteilles (« Nos bières », « Nos autres bières ») :
+  sans flèches ; sur ordinateur, toute la gamme tient sur la largeur de l'écran, bouteilles
+  réduites sur les écrans étroits ; sur téléphone, défilement au doigt.
 - `layout/theme.liquid` : une ligne pour charger `gdm-sobre.css`.
 - `templates/index.json` (accueil) :
   - haut de page sans la note « 5,0 » ni la pastille « +10 » ; bouton « Horaires du brewpub » ;
@@ -104,7 +106,12 @@ Fichiers dans `theme/` (identiques à ceux envoyés) :
   tireuse (`*.actuel.html` = contenu actuel, pour comparer). Formulaire de devis et données
   structurées (BarOrPub, FAQPage, BreadcrumbList…) conservés à l'identique ; plus d'emoji
   ni de surtitres ; polices et ambre de la charte ; textes concrets ; « Le plus
-  populaire » et « Meilleur rapport quantité/prix » retirés. Générés par `build_drafts.py`.
+  populaire » et « Meilleur rapport quantité/prix » retirés. Les emojis sont remplacés par
+  des repères utiles : vignette de la vraie étiquette devant chaque bière de la liste
+  (photos produits de la boutique) et pictogrammes au trait, en ambre, dans le style des
+  icônes du thème, sur les cartes de services et d'occasions. Liens corrigés dans la liste
+  des bières : « Super Power » pointait vers la fiche Game Over, « Game Over » vers une
+  adresse redirigée. Générés par `build_drafts.py`.
 - `textes-boutique.md` : description de la collection et des 10 fiches bières.
 
 Pour les appliquer : Shopify > Boutique en ligne > Pages > (page) > bouton « <> » de

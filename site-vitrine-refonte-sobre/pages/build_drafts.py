@@ -161,6 +161,9 @@ def brewpub(soup):
         t = row.find(class_='biere-type')
         t.string = info
     set_heading(soup, '10 bières', 'Les bières à la pression')
+    # Liens corrigés : « Super Power » pointait vers Game Over, « Game Over » vers une adresse redirigée
+    card_of(soup, 'Super Power', 'biere-row')['href'] = '/products/super-power'
+    card_of(soup, 'Game Over', 'biere-row')['href'] = '/products/game-over'
     set_heading(soup, 'Tout savoir', 'Questions fréquentes')
     set_heading(soup, 'Tout ce que', 'Voir aussi')
     set_text(soup, 'Fût 20L ou 30L livré', 'Fût de 20 ou 30 L et tireuse, à retirer à la brasserie', tags=('div', 'p', 'span'))
@@ -223,6 +226,93 @@ def tireuse(soup):
     set_heading(soup, 'Un projet', 'Une question sur la location ?')
 
 
+# ---------------------------------------------------------------------------
+# Repères visuels : vignettes des vraies étiquettes (liste des bières) et
+# pictogrammes au trait dans le style des icônes du thème (24 px, trait 1,75).
+# ---------------------------------------------------------------------------
+CDN = 'https://cdn.shopify.com/s/files/1/0864/4604/7574/files/'
+BOTTLES = {
+    'blonde-doccitanie': 'LeGuedesMoine-LabelleSOUR33cL-Blonded_occ_1.webp?v=1738752585',
+    'le-gue-des-moine-labelle-ipa-33cl-ipa': 'LeGuedesMoine-LabelleIPA33cL-IPA.webp?v=1729669343',
+    'le-gue-des-moine-labelle-neipa-33cl-neipa': 'LeGuedesMoine-LabelleNeipa33cL-NEIPA.webp?v=1729669116',
+    'labelle-session-ipa': 'LeGuedesMoine-LabelleSessionIPA33cL-SessionIPA.webp?v=1729758035',
+    'roi-de-coeur': 'LeGuedesMoine-Roidecoeur33cL-WestCoastIPA.webp?v=1729761876',
+    'dame-de-coeur': 'GuedesMoines-Damedecoeur33cL-Triple_1f978acd-fa6d-424f-b785-70c10c2ea7da.webp?v=1729761673',
+    'serie-noire': 'LeGuedesMoine-LabelleSOUR33cL-SerieNoire_1.webp?v=1738752536',
+    'game-over': 'LeGuedesMoine-LabelleSOUR33cL-GameOver_1.webp?v=1738752554',
+    'game-over-1': 'LeGuedesMoine-LabelleSOUR33cL-GameOver_1.webp?v=1738752554',
+    'preambule': 'LeGuedesMoine-LabelleSOUR33cL-Preambule_1.webp?v=1738752567',
+    'super-power': 'LeGuedesMoine-LabelleSOUR33cL-Superpower.webp?v=1729761994',
+}
+SVG = '<svg class="pg-ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{}</svg>'
+ICONS = {
+    'pression': '<path d="M6 8h10v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M16 11h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2"/><path d="M6 8a2.5 2.5 0 0 1 2.5-3.5 3 3 0 0 1 5 0A2.5 2.5 0 0 1 16 8"/><path d="M9.5 12v5M12.5 12v5"/>',
+    'couverts': '<path d="M7 3v7a2 2 0 0 0 2 2v9"/><path d="M11 3v7a2 2 0 0 1-2 2"/><path d="M9 3v5"/><path d="M17 21V3c-2 1.5-3 4-3 7v3h3"/>',
+    'ecran': '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    'musique': '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+    'soleil': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    'sac': '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    'fiole': '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.3 15h9.4"/>',
+    'repere': '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    'oeil': '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    'alliances': '<circle cx="9" cy="14" r="5"/><circle cx="15" cy="14" r="5"/><path d="M10.5 5.5 12 4l1.5 1.5"/>',
+    'gateau': '<path d="M4 21h16v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16.5c1.4.9 2.9.9 4.3 0s2.9-.9 4.3 0 2.9.9 4.3 0 2.2-.6 3.1-.3"/><path d="M12 12V8"/><path d="M12 5.6c.8-.8.8-1.8 0-2.6-.8.8-.8 1.8 0 2.6z"/>',
+    'mallette': '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+    'groupe': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
+    'verres': '<path d="M4 3h6l-.8 6.5a2.2 2.2 0 0 1-4.4 0z"/><path d="M7 12v8M4.5 21h5"/><path d="M14 3h6l-.8 6.5a2.2 2.2 0 0 1-4.4 0z"/><path d="M17 12v8M14.5 21h5"/>',
+    'fut': '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M5 8h14M5 16h14"/>',
+    'telephone': '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+}
+DECOR_CSS = """
+/* Repères visuels */
+.pg-ico { display: block; flex: none; width: 24px; height: 24px; margin-bottom: 14px; color: var(--acc); }
+.gdm-tr__form-info-item .pg-ico { width: 20px; height: 20px; margin: 1px 0 0; }
+.biere-thumb { position: relative; flex: none; width: 30px; height: 54px; overflow: hidden; border-radius: 3px; background: #0d0d0d; }
+.biere-thumb img { position: absolute; left: -58.5px; top: -73px; width: 146px; height: 146px; max-width: none; }
+"""
+
+CARD_ICONS = {
+    'pages_brewpub': ('card', [('Les bières à la pression', 'pression'), ('Tapas', 'couverts'), ('Matchs diffusés', 'ecran'),
+                               ('Concerts', 'musique'), ('Guinguette', 'soleil'), ('À emporter', 'sac')]),
+    'pages_brasserie-le-gue-des-moines': ('card', [('Recettes maison', 'fiole'), ('Production locale', 'repere'),
+                                                   ('Visites guidées', 'oeil'), ('Guinguette', 'musique')]),
+    'pages_location-de-tireuse-toulouse-31': ('gdm-occ-card', [('Mariage', 'alliances'), ('Anniversaire', 'gateau'), ('Événement d', 'mallette'),
+                                                               ('Association', 'groupe'), ('Soirée entre amis', 'verres'), ('Match', 'ecran')]),
+}
+INFO_ICONS = [('Tireuse prêtée', 'fut'), ('Retrait sur place', 'repere'), ('Bières artisanales locales', 'pression'), ('Contact direct', 'telephone')]
+
+
+def decorate(name, soup):
+    st = soup.find('style')
+    st.string += DECOR_CSS
+    cls, items = CARD_ICONS[name]
+    for title, key in items:
+        card = None
+        for el in soup.find_all(class_=cls):
+            first = el.find(class_=re.compile(r'(card-title|gdm-occ-title)$'))
+            if first and first.get_text(strip=True).startswith(title):
+                card = el
+                break
+        if card is None:
+            raise SystemExit(f'carte introuvable pour le pictogramme : {title!r}')
+        card.insert(0, BeautifulSoup(SVG.format(ICONS[key]), 'html.parser'))
+    if name == 'pages_brewpub':
+        for row in soup.select('a.biere-row'):
+            handle = row.get('href', '').rstrip('/').split('/')[-1]
+            if handle in BOTTLES:
+                thumb = BeautifulSoup(f'<span class="biere-thumb"><img src="{CDN}{BOTTLES[handle]}&amp;width=300" alt="" width="146" height="146" loading="lazy"></span>', 'html.parser')
+                row.insert(0, thumb)
+    if name == 'pages_location-de-tireuse-toulouse-31':
+        for title, key in INFO_ICONS:
+            for item in soup.select('.gdm-tr__form-info-item'):
+                strong = item.find('strong')
+                if strong and strong.get_text(strip=True) == title:
+                    item.insert(0, BeautifulSoup(SVG.format(ICONS[key]), 'html.parser'))
+                    break
+            else:
+                raise SystemExit(f'élément introuvable pour le pictogramme : {title!r}')
+
+
 PAGES = {
     'pages_brewpub': brewpub,
     'pages_brasserie-le-gue-des-moines': brasserie,
@@ -234,6 +324,7 @@ for name, fn in PAGES.items():
     soup = BeautifulSoup(html, 'html.parser')
     common(soup)
     fn(soup)
+    decorate(name, soup)
     out = str(soup)
     open(f'{SRC}/{name}.sobre.html', 'w', encoding='utf-8').write(out)
     left = EMOJI.findall(re.sub(r'<(script|style)[^>]*>.*?</\1>', '', out, flags=re.S))
