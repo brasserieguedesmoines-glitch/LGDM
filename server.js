@@ -2024,6 +2024,8 @@ async function construireBilan(req, annee, mode, ttc = false) {
   const vide = () => ({ ca: 0, commandes: 0, clients: new Set() });
   const parCanal = new Map(CANAUX_BILAN.map(k => [k, { n: vide(), n1: vide() }]));
   const mois = Array.from({ length: 12 }, () => ({ n: 0, n1: 0 }));
+  // Même courbe, par canal : la page la recompose selon les canaux cochés.
+  const moisParCanal = new Map();
   const parClient = new Map();
   const premiere = new Map();
   for (const c of valides) {
@@ -2031,12 +2033,15 @@ async function construireBilan(req, annee, mode, ttc = false) {
     if (ttc && !ttcConnu(c) && t >= debN1) ttcEstimes++;
     if (id && !(premiere.get(id) <= t)) premiere.set(id, t);
     // Courbe mensuelle : années civiles entières, quelle que soit la période.
+    // Les deux périodes comparées tiennent dans ces deux années.
     const y = new Date(t).getUTCFullYear();
-    if (y === annee) mois[new Date(t).getUTCMonth()].n += ht;
-    if (y === annee - 1) mois[new Date(t).getUTCMonth()].n1 += ht;
+    if (y !== annee && y !== annee - 1) continue;
+    const canal = canalDe(id, c.client?.nom), cleMois = y === annee ? 'n' : 'n1', m = new Date(t).getUTCMonth();
+    mois[m][cleMois] += ht;
+    if (!moisParCanal.has(canal)) moisParCanal.set(canal, { n: Array(12).fill(0), n1: Array(12).fill(0) });
+    moisParCanal.get(canal)[cleMois][m] += ht;
     const cote = t >= debN && t < finN ? 'n' : t >= debN1 && t < finN1 ? 'n1' : null;
     if (!cote) continue;
-    const canal = canalDe(id, c.client?.nom);
     const a = parCanal.get(canal)[cote];
     a.ca += ht; a.commandes++; if (id) a.clients.add(id);
     if (id) {
@@ -2076,6 +2081,8 @@ async function construireBilan(req, annee, mode, ttc = false) {
     totaux: { n: resume(totN), n1: resume(totN1) },
     canaux,
     mois: mois.map((m, i) => ({ mois: i, n: Date.UTC(annee, i, 1) > auj.getTime() ? null : r2(m.n), n1: r2(m.n1) })),
+    moisParCanal: Object.fromEntries([...moisParCanal].map(([canal, v]) => [canal, {
+      n: v.n.map((x, i) => Date.UTC(annee, i, 1) > auj.getTime() ? null : r2(x)), n1: v.n1.map(r2) }])),
     clients: {
       // Listes complètes : la page les filtre par canal (cases à cocher).
       nouveaux: { nombre: nouveaux.length, ca: r2(nouveaux.reduce((s, c) => s + c.n, 0)), liste: nouveaux },
@@ -2097,7 +2104,7 @@ app.get('/api/bilan', async (req, res) => {
     const annee = Math.min(anneeCourante, Math.max(2015, parseInt(req.query.annee) || anneeCourante));
     const mode = req.query.mode === 'complet' ? 'complet' : 'adate';
     const ttc = req.query.taxe === 'ttc';
-    const cle = `lgdm:bilan:v5:${annee}:${mode}:${ttc ? 'ttc' : 'ht'}`;   // v5 : totalTTC EasyBeer
+    const cle = `lgdm:bilan:v6:${annee}:${mode}:${ttc ? 'ttc' : 'ht'}`;   // v6 : CA mensuel par canal
     const frais = req.query.frais !== undefined;
     const m = bilansMemoire.get(cle);
     if (!frais && m && Date.now() - m.genere < 30 * 60 * 1000) return res.json(m);

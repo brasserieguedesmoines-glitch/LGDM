@@ -69,6 +69,7 @@
     .puce-canal small { font-weight: 500; color: var(--texte-2); }
     .bouton-lien { background: none; border: 0; color: var(--accent-texte); font-weight: 600; font-size: var(--t-sm); cursor: pointer; padding: 0 6px; }
     .aide-filtre { color: var(--texte-3); font-size: var(--t-xs); margin-left: auto; }
+    table.bilan tr.hors-filtre td { color: var(--texte-3); }
     .defile-liste { max-height: 560px; overflow-y: auto; }
     @media print { .filtre-canaux { display: none !important; } .defile-liste { max-height: none; overflow: visible; } }
     .canal { font-size: var(--t-xs); color: var(--texte-3); margin-left: 6px; }
@@ -228,26 +229,20 @@
       $('entete-impression').innerHTML = `<h1 style="font-size:18pt">Bilan ${a} vs ${a - 1} — Brasserie du Gué des Moines</h1>`;
 
       const T = B.totaux;
-      const tuile = (lbl, n, n1, f) => `<div class="tuile"><div class="lbl">${lbl}</div>
-        <div class="val">${f(n)}</div><div class="avant">${a - 1} : ${f(n1)} · ${evol(n, n1)}</div></div>`;
       const c = B.clients;
       $('contenu').innerHTML = `
         ${B.typesIndisponibles ? `<div class="avert">${ico('alerte')} Les types de clients EasyBeer n'ont pas pu être lus : les canaux sont déduits des seuls noms, la répartition est approximative. Cliquez sur « Actualiser » dans quelques minutes.</div>` : ''}
         ${B.historiqueIncomplet ? `<div class="avert">${ico('alerte')} L'historique chargé ne remonte pas jusqu'au début de ${a - 1} : la comparaison est incomplète. Cliquez sur « Actualiser » pour recharger.</div>` : ''}
-        <div class="tuiles">
-          ${tuile(`Chiffre d'affaires ${tx(B)}`, T.n.ca, T.n1.ca, eur)}
-          ${tuile('Commandes', T.n.commandes, T.n1.commandes, nb)}
-          ${tuile('Clients ayant commandé', T.n.clients, T.n1.clients, nb)}
-          ${tuile(`Panier moyen ${tx(B)}`, T.n.panier, T.n1.panier, eur)}
-        </div>
+        <div class="carte-b filtre-canaux" id="filtre-canaux"></div>
+        <div class="tuiles" id="tuiles"></div>
 
         <div class="graphes">
           <div class="carte-b"><h2>Chiffre d'affaires mensuel</h2>
-            <p class="sous">Années civiles complètes, tous canaux</p>
+            <p class="sous">Années civiles complètes, <span id="sous-mois">tous canaux</span></p>
             <div class="legende"><span><i style="background:var(--annee-n)"></i>${a}</span><span><i style="background:var(--annee-n1)"></i>${a - 1}</span></div>
             <div class="zone-graph"><canvas id="g-mois" role="img" aria-label="Chiffre d'affaires mensuel ${a} et ${a - 1}"></canvas></div></div>
           <div class="carte-b"><h2>Chiffre d'affaires par canal</h2>
-            <p class="sous">Sur la période comparée</p>
+            <p class="sous">Sur la période comparée, <span id="sous-canaux">tous canaux</span></p>
             <div class="legende"><span><i style="background:var(--annee-n)"></i>${a}</span><span><i style="background:var(--annee-n1)"></i>${a - 1}</span></div>
             <div class="zone-graph"><canvas id="g-canaux" role="img" aria-label="Chiffre d'affaires par canal ${a} et ${a - 1}"></canvas></div></div>
         </div>
@@ -259,7 +254,7 @@
               <th>Contribution</th><th>Commandes ${a}</th><th>Clients ${a}</th><th>Panier ${a}</th></tr></thead>
             <tbody>${B.canaux.slice().sort((x, y) => y.n.ca - x.n.ca).map(k => {
               const ecartTotal = T.n.ca - T.n1.ca, ecart = k.n.ca - k.n1.ca;
-              return `<tr><td><b>${echap(k.canal)}</b></td><td>${eur(k.n1.ca)}</td><td>${eur(k.n.ca)}</td><td>${evol(k.n.ca, k.n1.ca)}</td>
+              return `<tr data-canal="${echap(k.canal)}"><td><b>${echap(k.canal)}</b></td><td>${eur(k.n1.ca)}</td><td>${eur(k.n.ca)}</td><td>${evol(k.n.ca, k.n1.ca)}</td>
                 <td>${k.part.n1.toLocaleString('fr-FR')} %</td><td>${k.part.n.toLocaleString('fr-FR')} %</td><td>${evol(k.part.n, k.part.n1, { pts: true })}</td>
                 <td>${ecartTotal ? `${ecart >= 0 ? '+' : ''}${eur(ecart)}` : '—'}</td>
                 <td>${nb(k.n.commandes)} ${evol(k.n.commandes, k.n1.commandes)}</td><td>${nb(k.n.clients)} ${evol(k.n.clients, k.n1.clients)}</td>
@@ -268,7 +263,6 @@
                 <td>${(T.n.ca - T.n1.ca) >= 0 ? '+' : ''}${eur(T.n.ca - T.n1.ca)}</td><td>${nb(T.n.commandes)}</td><td>${nb(T.n.clients)}</td><td>${eur(T.n.panier)}</td></tr>
             </tbody></table></div></div>
 
-        <div class="carte-b filtre-canaux" id="filtre-canaux"></div>
         <div class="clients4">
           <div class="carte-b" id="carte-nouveaux"></div>
           <div class="carte-b" id="carte-perdus"></div>
@@ -282,41 +276,80 @@
           <div class="tableau-defile"><table class="bilan"><thead><tr><th>Client</th><th>Canal</th><th>CA ${a - 1}</th><th>CA ${a}</th><th>Évolution</th><th>Commandes ${a}</th></tr></thead>
             <tbody>${c.top.map(x => `<tr><td>${echap(x.nom)}</td><td>${echap(x.canal)}</td><td>${eur(x.n1)}</td><td>${eur(x.n)}</td><td>${evol(x.n, x.n1)}</td><td>${nb(x.cmdN)}</td></tr>`).join('')}</tbody>
           </table></div></div>`;
-      rendreSuivi();
+      rendreFiltre(); rendreTuiles(); rendreSuivi();
       dessinerGraphes();
     }
 
-    // --- Nouveaux / sans commande : filtre par canal (cases à cocher) ---
-    // Le choix est retenu sur cet appareil ; aucune case cochée = rien affiché.
+    // --- Filtre par canal (cases à cocher) ---
+    // Il s'applique aux indicateurs, aux deux graphiques et aux listes nouveaux /
+    // sans commande ; le tableau par canal reste complet (canaux décochés grisés).
+    // On retient sur cet appareil les canaux décochés : un canal qui apparaît
+    // plus tard est affiché. Tout décoché = rien affiché.
     const ORDRE_CANAUX = ['CHR', 'GMS', 'Distributeurs', 'Cavistes', 'Associations', 'Autres pros', 'Particuliers', 'Non catégorisé'];
-    const CLE_CANAUX = 'lgdm-bilan-canaux';
-    let canauxCoches = (() => { try { const v = JSON.parse(localStorage.getItem(CLE_CANAUX)); return Array.isArray(v) ? new Set(v) : null; } catch { return null; } })();
-    const memoriser = () => { try { localStorage.setItem(CLE_CANAUX, JSON.stringify(canauxCoches ? [...canauxCoches] : null)); } catch {} };
+    const CLE_CANAUX = 'lgdm-bilan-canaux-exclus';
+    let exclus = (() => { try { localStorage.removeItem('lgdm-bilan-canaux'); const v = JSON.parse(localStorage.getItem(CLE_CANAUX)); return new Set(Array.isArray(v) ? v : []); } catch { return new Set(); } })();
+    const memoriser = () => { try { localStorage.setItem(CLE_CANAUX, JSON.stringify([...exclus])); } catch {} };
+    const coche = k => !exclus.has(k);
+    const canauxPresents = () => ORDRE_CANAUX.filter(k => B.canaux.some(x => x.canal === k) || (B.moisParCanal && k in B.moisParCanal));
+    const filtreActif = () => canauxPresents().some(k => exclus.has(k));
+    const libelleCanaux = () => {
+      if (!filtreActif()) return 'tous canaux';
+      const l = canauxPresents().filter(coche);
+      return l.length ? l.join(', ') : 'aucun canal coché';
+    };
 
-    function rendreSuivi() {
-      const c = B.clients, a = B.annee;
-      const presents = ORDRE_CANAUX.filter(k => c.nouveaux.liste.some(x => x.canal === k) || c.perdus.liste.some(x => x.canal === k));
-      const coche = k => !canauxCoches || canauxCoches.has(k);
+    function appliquerCanaux() {
+      memoriser(); rendreFiltre(); rendreTuiles(); rendreSuivi(); majGraphes();
+    }
+
+    function rendreFiltre() {
+      const c = B.clients, presents = canauxPresents();
       const compte = (l, k) => l.filter(x => x.canal === k).length;
       $('filtre-canaux').innerHTML = `
         <span class="lbl-filtre">Canaux affichés</span>
         ${presents.map(k => `<label class="puce-canal"><input type="checkbox" value="${echap(k)}" ${coche(k) ? 'checked' : ''}>
-          ${echap(k)} <small>${compte(c.nouveaux.liste, k)} / ${compte(c.perdus.liste, k)}</small></label>`).join('')}
+          ${echap(k)} <small title="nouveaux / sans commande">${compte(c.nouveaux.liste, k)} / ${compte(c.perdus.liste, k)}</small></label>`).join('')}
         <button class="bouton-lien" data-tout="1">Tout cocher</button>
         <button class="bouton-lien" data-tout="0">Tout décocher</button>
-        <small class="aide-filtre">nouveaux / sans commande</small>`;
+        <small class="aide-filtre">chiffres : nouveaux / sans commande</small>`;
       $('filtre-canaux').querySelectorAll('input').forEach(i => i.addEventListener('change', () => {
-        canauxCoches = new Set([...$('filtre-canaux').querySelectorAll('input:checked')].map(x => x.value));
-        if (canauxCoches.size === presents.length) canauxCoches = null;
-        memoriser(); rendreSuivi();
+        if (i.checked) exclus.delete(i.value); else exclus.add(i.value);
+        appliquerCanaux();
       }));
       $('filtre-canaux').querySelectorAll('[data-tout]').forEach(b => b.addEventListener('click', () => {
-        canauxCoches = b.dataset.tout === '1' ? null : new Set();
-        memoriser(); rendreSuivi();
+        exclus = b.dataset.tout === '1' ? new Set() : new Set(presents);
+        appliquerCanaux();
       }));
+      document.querySelectorAll('#contenu tr[data-canal]').forEach(tr => tr.classList.toggle('hors-filtre', !coche(tr.dataset.canal)));
+    }
 
+    // Totaux des canaux cochés. Un client compte dans un seul canal : la somme
+    // des clients par canal donne le nombre de clients.
+    function totauxFiltres() {
+      if (!filtreActif()) return B.totaux;
+      const sel = B.canaux.filter(k => coche(k.canal));
+      const somme = cote => {
+        const ca = sel.reduce((s, k) => s + k[cote].ca, 0), commandes = sel.reduce((s, k) => s + k[cote].commandes, 0);
+        return { ca, commandes, clients: sel.reduce((s, k) => s + k[cote].clients, 0), panier: commandes ? ca / commandes : 0 };
+      };
+      return { n: somme('n'), n1: somme('n1') };
+    }
+
+    function rendreTuiles() {
+      const a = B.annee, T = totauxFiltres(), marque = filtreActif() ? ' · filtré' : '';
+      const tuile = (lbl, n, n1, f) => `<div class="tuile"><div class="lbl">${lbl}${marque}</div>
+        <div class="val">${f(n)}</div><div class="avant">${a - 1} : ${f(n1)} · ${evol(n, n1)}</div></div>`;
+      $('tuiles').innerHTML = `
+        ${tuile(`Chiffre d'affaires ${tx(B)}`, T.n.ca, T.n1.ca, eur)}
+        ${tuile('Commandes', T.n.commandes, T.n1.commandes, nb)}
+        ${tuile('Clients ayant commandé', T.n.clients, T.n1.clients, nb)}
+        ${tuile(`Panier moyen ${tx(B)}`, T.n.panier, T.n1.panier, eur)}`;
+    }
+
+    function rendreSuivi() {
+      const c = B.clients, a = B.annee;
       const filtre = l => l.filter(x => coche(x.canal));
-      const actif = canauxCoches ? ` <span class="sous">· filtré</span>` : '';
+      const actif = filtreActif() ? ` <span class="sous">· filtré</span>` : '';
       const nouv = filtre(c.nouveaux.liste), perd = filtre(c.perdus.liste);
       $('carte-nouveaux').innerHTML = `<h2>Nouveaux clients</h2>
         <p class="sous">Première commande sur la période</p>
@@ -333,9 +366,30 @@
         : '<p class="sous">Aucun.</p>';
     }
 
+    // Courbe mensuelle des canaux cochés (B.moisParCanal), sinon tous canaux.
+    function moisFiltres() {
+      const pc = B.moisParCanal;
+      if (!filtreActif() || !pc) return { n: B.mois.map(m => m.n), n1: B.mois.map(m => m.n1) };
+      const sel = canauxPresents().filter(coche);
+      const somme = (cote, i) => Math.round(sel.reduce((s, k) => s + (pc[k]?.[cote][i] ?? 0), 0) * 100) / 100;
+      return { n: B.mois.map((m, i) => m.n === null ? null : somme('n', i)), n1: B.mois.map((m, i) => somme('n1', i)) };
+    }
+    const canauxFiltres = () => B.canaux.filter(k => coche(k.canal)).sort((x, y) => y.n.ca - x.n.ca);
+
+    function majGraphes() {
+      const [gMois, gCanaux] = graphes;
+      $('sous-mois').textContent = B.moisParCanal ? libelleCanaux() : 'tous canaux';
+      $('sous-canaux').textContent = libelleCanaux();
+      if (!gMois) return;
+      const m = moisFiltres(), k = canauxFiltres();
+      gMois.data.datasets[0].data = m.n; gMois.data.datasets[1].data = m.n1; gMois.update();
+      gCanaux.data.labels = k.map(x => x.canal);
+      gCanaux.data.datasets[0].data = k.map(x => x.n1.ca); gCanaux.data.datasets[1].data = k.map(x => x.n.ca); gCanaux.update();
+    }
+
     function dessinerGraphes() {
       graphes.forEach(g => g.destroy()); graphes = [];
-      if (!window.Chart) return;
+      if (!window.Chart) return majGraphes();
       const a = B.annee, cN = css('--annee-n'), cN1 = css('--annee-n1'), texte2 = css('--texte-2'), grille = css('--grille');
       Chart.defaults.font.family = css('--police') || 'Inter, system-ui, sans-serif';
       Chart.defaults.color = texte2;
@@ -350,23 +404,23 @@
       graphes.push(new Chart($('g-mois'), {
         type: 'line',
         data: { labels: MOIS, datasets: [
-          { label: String(a), data: B.mois.map(m => m.n), borderColor: cN, backgroundColor: cN, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.25, spanGaps: false },
-          { label: String(a - 1), data: B.mois.map(m => m.n1), borderColor: cN1, backgroundColor: cN1, borderWidth: 2, borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 5, tension: 0.25 },
+          { label: String(a), data: [], borderColor: cN, backgroundColor: cN, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.25, spanGaps: false },
+          { label: String(a - 1), data: [], borderColor: cN1, backgroundColor: cN1, borderWidth: 2, borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 5, tension: 0.25 },
         ] },
         options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
           plugins: { legend: { display: false }, tooltip: infobulle }, scales: axes(false) },
       }));
 
-      const canaux = B.canaux.slice().sort((x, y) => y.n.ca - x.n.ca);
       graphes.push(new Chart($('g-canaux'), {
         type: 'bar',
-        data: { labels: canaux.map(k => k.canal), datasets: [
-          { label: String(a - 1), data: canaux.map(k => k.n1.ca), backgroundColor: cN1, borderRadius: 4, borderSkipped: 'start', barPercentage: 0.8, categoryPercentage: 0.7 },
-          { label: String(a), data: canaux.map(k => k.n.ca), backgroundColor: cN, borderRadius: 4, borderSkipped: 'start', barPercentage: 0.8, categoryPercentage: 0.7 },
+        data: { labels: [], datasets: [
+          { label: String(a - 1), data: [], backgroundColor: cN1, borderRadius: 4, borderSkipped: 'start', barPercentage: 0.8, categoryPercentage: 0.7 },
+          { label: String(a), data: [], backgroundColor: cN, borderRadius: 4, borderSkipped: 'start', barPercentage: 0.8, categoryPercentage: 0.7 },
         ] },
         options: { indexAxis: 'y', maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
           plugins: { legend: { display: false }, tooltip: infobulle }, scales: axes(true) },
       }));
+      majGraphes();
     }
 
     function exporterCSV() {
