@@ -362,6 +362,11 @@
 .br__histoire-img:hover { box-shadow: none !important; }
 .origin-card__desc { opacity: 1 !important; transform: none !important; }
 .biere-row::before { display: none; }
+.card::before, .origin-card::before, .gdm-fut-card::before, .gdm-occ-card::before,
+.bp__horaire--open::before { display: none !important; }
+.bp__horaire--open { border-color: var(--ln) !important; }
+/* Fil d'Ariane, boutons et liens de cartes sans soulignement (les liens dans les phrases le gardent) */
+.t4s-rte nav a, .t4s-rte a[class], nav[aria-label] a { border-bottom: 0 !important; padding-bottom: 0 !important; }
 .card, .biere-row, .mail-card, .team-card, .gdm-step, .gdm-fut-card, .gdm-occ-card, .gdm-mail-card,
 [class*="horaire"] { border-color: var(--ln) !important; box-shadow: none !important; }
 /* Services : liste à filets plutôt qu'une grille de cartes */

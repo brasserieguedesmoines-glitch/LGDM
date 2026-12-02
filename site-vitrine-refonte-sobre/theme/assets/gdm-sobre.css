@@ -114,6 +114,14 @@ html body .gdm.gdm-brewpub .gdm-brewpub__hours {
   border-radius: var(--gdm-radius);
   background: var(--gdm-surface);
 }
+/* Jour en cours : en gras, sans fond ni filet orange */
+html body .gdm.gdm-brewpub .gdm-brewpub__day.is-today {
+  border-bottom-color: var(--gdm-border);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html body .gdm.gdm-brewpub .gdm-brewpub__day.is-today dt { color: var(--gdm-text); font-weight: 700; }
 
 /* Avis Untappd : cartes plates, note sans encart */
 html body .gdm.gdm-avis .gdm-review { border-radius: var(--gdm-radius); }
@@ -188,6 +196,61 @@ html body .gdm-footer__hours {
   border-radius: 0;
   background: none;
 }
+
+/* ---------- Contenu des pages Brewpub, Brasserie, Location de tireuse ----------
+   Ces pages ont leur propre style intégré : on retire ici ses effets, en attendant
+   (et en complément) des nouveaux textes. */
+html body .t4s-rte .bp__horaire--open::before,
+html body .t4s-rte .card::before,
+html body .t4s-rte .biere-row::before,
+html body .t4s-rte .origin-card::before,
+html body .t4s-rte .gdm-fut-card::before,
+html body .t4s-rte .gdm-occ-card::before,
+html body .t4s-rte .bp__cta::before,
+html body .t4s-rte .br__cta::before,
+html body .t4s-rte .gdm-tr__cta::before,
+html body .t4s-rte .br__histoire-imgs::before,
+html body .t4s-rte .br__closing-img::before { display: none !important; }
+html body .t4s-rte .bp__horaire--open { border-color: rgba(255, 255, 255, .09); }
+/* Pastilles « Ouvert / Fermé », « Le plus populaire », pictogrammes emoji,
+   surtitres, coins et étiquettes posés sur les photos */
+html body .t4s-rte .bp__horaire-badge,
+html body .t4s-rte .gdm-fut-badge,
+html body .t4s-rte .card-icon,
+html body .t4s-rte .mail-icon,
+html body .t4s-rte .biere-emoji,
+html body .t4s-rte .gdm-occ-icon,
+html body .t4s-rte .gdm-tr__form-info-item-icon,
+html body .t4s-rte .gdm-mail-card-icon,
+html body .t4s-rte .kicker,
+html body .t4s-rte .gdm-kicker,
+html body .t4s-rte .gdm-corner,
+html body .t4s-rte .img-tag,
+html body .t4s-rte .gdm-yr { display: none !important; }
+/* Une seule couleur par titre */
+html body .t4s-rte .sec-title em,
+html body .t4s-rte .gdm-section-title em,
+html body .t4s-rte .bp__hero-title em,
+html body .t4s-rte .br__hero-title em,
+html body .t4s-rte .gdm-tr__hero-title em,
+html body .t4s-rte .bp__cta-title em,
+html body .t4s-rte .br__cta-title em,
+html body .t4s-rte .gdm-tr__cta-title em,
+html body .t4s-rte .origin-card__title em { color: inherit !important; }
+/* Pas de soulèvement au survol */
+html body .t4s-rte .card:hover,
+html body .t4s-rte .biere-row:hover,
+html body .t4s-rte .mail-card:hover,
+html body .t4s-rte .team-card:hover,
+html body .t4s-rte .gdm-step:hover,
+html body .t4s-rte .gdm-fut-card:hover,
+html body .t4s-rte .gdm-occ-card:hover,
+html body .t4s-rte .gdm-mail-card:hover,
+html body .t4s-rte .br__histoire-img:hover { transform: none !important; box-shadow: none !important; }
+/* Liens-boutons, fil d'Ariane, liens de cartes : sans soulignement
+   (les liens dans les phrases restent soulignés) */
+html body .t4s-rte nav a,
+html body .t4s-rte a[class] { border-bottom: 0 !important; padding-bottom: 0 !important; }
 
 /* ---------- Mouvement réduit ---------- */
 @media (prefers-reduced-motion: reduce) {

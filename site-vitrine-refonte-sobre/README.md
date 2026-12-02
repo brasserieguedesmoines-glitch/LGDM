@@ -73,7 +73,12 @@ Fichiers dans `theme/` (identiques à ceux envoyés) :
 
 - `assets/gdm-sobre.css` (nouveau) : neutralise halos, grain, dégradés, effets de verre,
   ombres, apparitions au défilement, mots colorés des titres, numéros de FAQ, badge NEW ;
-  aplatit la lettre d'information, le cadre Instagram, la FAQ et le pied de page.
+  aplatit la lettre d'information, le cadre Instagram, la FAQ et le pied de page ; jour en
+  cours des horaires sans fond ni repère orange. Retire aussi, dans les pages Brewpub,
+  Brasserie et Tireuse telles qu'elles sont aujourd'hui : pastilles « Ouvert / Fermé » et
+  « Le plus populaire », filets orange en haut des cartes, pictogrammes emoji, surtitres,
+  coins et étiquettes sur les photos, mots colorés des titres, soulignement du fil
+  d'Ariane et des boutons.
 - `layout/theme.liquid` : une ligne pour charger `gdm-sobre.css`.
 - `templates/index.json` (accueil) :
   - haut de page sans la note « 5,0 » ni la pastille « +10 » ; bouton « Horaires du brewpub » ;
