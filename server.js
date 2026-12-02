@@ -1995,10 +1995,63 @@ function montantCommande(c, ttc) {
   return ttcConnu(c) ? c.totalTTC : Math.round(ht * 1.2 * 100) / 100;
 }
 
+// Période d'un bilan, comparée aux mêmes dates un an plus tôt. Bornes en ms
+// UTC, fin exclue. « adate » : du 1er janvier à aujourd'hui ; « complet » :
+// année civile ; « libre » : du … au … (?du=AAAA-MM-JJ&au=AAAA-MM-JJ), un an
+// au plus pour que les deux périodes ne se chevauchent pas.
+const JOUR_MS = 86400000;
+function dateBilan(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s ?? ''));
+  if (!m) return null;
+  const t = Date.UTC(+m[1], +m[2] - 1, +m[3]), d = new Date(t);
+  return d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] ? t : null;
+}
+// Même jour un an plus tôt ; le 29 février devient le 28.
+function unAnAvant(t) {
+  const d = new Date(t), y = d.getUTCFullYear() - 1, mo = d.getUTCMonth();
+  return Date.UTC(y, mo, Math.min(d.getUTCDate(), new Date(Date.UTC(y, mo + 1, 0)).getUTCDate()));
+}
+// « 2026 », ou « 2025-26 » pour une période à cheval sur deux années.
+function libelleAnnees([debut, fin]) {
+  const a = new Date(debut).getUTCFullYear(), b = new Date(fin - 1).getUTCFullYear();
+  return a === b ? String(a) : `${a}-${String(b).slice(-2)}`;
+}
+function lirePeriodeBilan(q) {
+  const auj = new Date();
+  const refus = message => Object.assign(new Error(message), { status: 400 });
+  let p;
+  if (q.mode === 'libre') {
+    const du = dateBilan(q.du), au = dateBilan(q.au);
+    if (du === null || au === null) throw refus('Période libre : choisissez une date de début et une date de fin.');
+    if (au < du) throw refus('Période libre : la date de fin précède la date de début.');
+    if (du < Date.UTC(2015, 0, 1)) throw refus('Période libre : pas de données avant 2015.');
+    if (du > Date.UTC(auj.getUTCFullYear(), auj.getUTCMonth(), auj.getUTCDate())) throw refus('Période libre : la période commence après aujourd\'hui.');
+    if (unAnAvant(au) + JOUR_MS > du) throw refus('Période libre : un an au plus, car elle est comparée aux mêmes dates un an plus tôt.');
+    p = { annee: new Date(au).getUTCFullYear(), mode: 'libre', du: q.du, au: q.au,
+      n: [du, au + JOUR_MS], n1: [unAnAvant(du), unAnAvant(au) + JOUR_MS], cle: `libre:${q.du}:${q.au}` };
+  } else {
+    const anneeCourante = auj.getUTCFullYear();
+    const annee = Math.min(anneeCourante, Math.max(2015, parseInt(q.annee) || anneeCourante));
+    const mode = q.mode === 'complet' ? 'complet' : 'adate';
+    const fin = a => mode === 'complet' ? Date.UTC(a + 1, 0, 1) : Date.UTC(a, auj.getUTCMonth(), auj.getUTCDate() + 1);
+    p = { annee, mode, n: [Date.UTC(annee, 0, 1), fin(annee)], n1: [Date.UTC(annee - 1, 0, 1), fin(annee - 1)], cle: `${annee}:${mode}` };
+  }
+  return { ...p, libelles: { n: libelleAnnees(p.n), n1: libelleAnnees(p.n1) } };
+}
+// Ce que chaque réponse du bilan dit de sa période (fins incluses).
+const decrirePeriode = p => ({ annee: p.annee, mode: p.mode, ...(p.mode === 'libre' ? { du: p.du, au: p.au } : {}),
+  libelles: p.libelles, periode: { n: [p.n[0], p.n[1] - 1], n1: [p.n1[0], p.n1[1] - 1] } });
+// Caches en mémoire : les périodes libres multiplient les clés, on borne leur nombre.
+function garderEnMemoire(memoire, cle, valeur, max = 40) {
+  memoire.delete(cle); memoire.set(cle, valeur);
+  while (memoire.size > max) memoire.delete(memoire.keys().next().value);
+}
+
 const CANAUX_BILAN = ['CHR', 'GMS', 'Distributeurs', 'Cavistes', 'Associations', 'Autres pros', 'Particuliers', 'Non catégorisé'];
 const sansAccent = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-async function construireBilan(req, annee, mode, ttc = false) {
+async function construireBilan(req, per, ttc = false) {
+  const annee = per.annee;
   const toutes = await chargerCommandes(req, 150 * 1000);
   if (!toutes.length) throw Object.assign(new Error('Aucune commande récupérée depuis EasyBeer'), { status: 503 });
   await getAllClientsPartage().catch(() => {});        // remplit clientTypeMap
@@ -2012,9 +2065,7 @@ async function construireBilan(req, annee, mode, ttc = false) {
   };
 
   const auj = new Date();
-  const fin = a => mode === 'complet' ? Date.UTC(a + 1, 0, 1) : Date.UTC(a, auj.getUTCMonth(), auj.getUTCDate() + 1);
-  const debN = Date.UTC(annee, 0, 1), finN = fin(annee);
-  const debN1 = Date.UTC(annee - 1, 0, 1), finN1 = fin(annee - 1);
+  const [debN, finN] = per.n, [debN1, finN1] = per.n1;
 
   const valides = toutes.filter(c => !c.estDevis && !c.estAnnulee && c.dateCreation
     && !/^employe\b/.test(sansAccent(c.client?.nom)));
@@ -2065,8 +2116,7 @@ async function construireBilan(req, annee, mode, ttc = false) {
   const suivis = clients.filter(c => c.n > 0 && c.n1 > 0);
 
   return {
-    annee, mode, genere: Date.now(), taxe: ttc ? 'ttc' : 'ht', ttcEstimes,
-    periode: { n: [debN, finN - 1], n1: [debN1, finN1 - 1] },
+    ...decrirePeriode(per), genere: Date.now(), taxe: ttc ? 'ttc' : 'ht', ttcEstimes,
     // L'historique chargé doit remonter au début de l'année précédente,
     // sinon la comparaison serait faussée : on le dit plutôt que de l'ignorer.
     historiqueIncomplet: plusAncienne > debN1,
@@ -2093,11 +2143,9 @@ const bilansMemoire = new Map();
 app.get('/api/bilan', async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
-    const anneeCourante = new Date().getUTCFullYear();
-    const annee = Math.min(anneeCourante, Math.max(2015, parseInt(req.query.annee) || anneeCourante));
-    const mode = req.query.mode === 'complet' ? 'complet' : 'adate';
+    const per = lirePeriodeBilan(req.query);
     const ttc = req.query.taxe === 'ttc';
-    const cle = `lgdm:bilan:v5:${annee}:${mode}:${ttc ? 'ttc' : 'ht'}`;   // v5 : totalTTC EasyBeer
+    const cle = `lgdm:bilan:v5:${per.cle}:${ttc ? 'ttc' : 'ht'}`;   // v5 : totalTTC EasyBeer
     const frais = req.query.frais !== undefined;
     const m = bilansMemoire.get(cle);
     if (!frais && m && Date.now() - m.genere < 30 * 60 * 1000) return res.json(m);
@@ -2105,8 +2153,8 @@ app.get('/api/bilan', async (req, res) => {
       const v = await redis('GET', cle).catch(() => null);
       if (v) return res.json(JSON.parse(v));
     }
-    const b = await construireBilan(req, annee, mode, ttc);
-    bilansMemoire.set(cle, b);
+    const b = await construireBilan(req, per, ttc);
+    garderEnMemoire(bilansMemoire, cle, b);
     if (redisActif()) await redis('SET', cle, JSON.stringify(b), 'EX', 6 * 3600).catch(() => {});
     res.json(b);
   } catch (err) {
@@ -2120,11 +2168,6 @@ app.get('/api/bilan', async (req, res) => {
 // par produit et par contenant sur une période libre, filtrable par client.
 // Ses montants portent sur les produits vendus (bouteilles et fûts) : ils
 // peuvent différer du CA de l'onglet Clients, calculé sur les commandes.
-function periodesBilan(annee, mode) {
-  const auj = new Date();
-  const fin = a => mode === 'complet' ? Date.UTC(a + 1, 0, 1) : Date.UTC(a, auj.getUTCMonth(), auj.getUTCDate() + 1);
-  return { n: [Date.UTC(annee, 0, 1), fin(annee)], n1: [Date.UTC(annee - 1, 0, 1), fin(annee - 1)] };
-}
 const LISTES_INDICATEUR = { idsClients: [], idsClientsTournees: [], idsClientsTypes: [], idsCommerciaux: [], idsContenants: [],
   idsContenantsFuts: [], idsEntrepots: [], idsEtapeBrassage: [], idsPackagings: [], idsProduits: [], idsProduitsCategories: [] };
 
@@ -2195,11 +2238,9 @@ const bilanProduitsMemoire = new Map();
 app.get('/api/bilan/produits', async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
-    const anneeCourante = new Date().getUTCFullYear();
-    const annee = Math.min(anneeCourante, Math.max(2015, parseInt(req.query.annee) || anneeCourante));
-    const mode = req.query.mode === 'complet' ? 'complet' : 'adate';
+    const periode = lirePeriodeBilan(req.query);
     const ttc = req.query.taxe === 'ttc';
-    const cle = `lgdm:bilan-produits:v2:${annee}:${mode}:${ttc ? 'ttc' : 'ht'}`;
+    const cle = `lgdm:bilan-produits:v2:${periode.cle}:${ttc ? 'ttc' : 'ht'}`;
     const frais = req.query.frais !== undefined;
     const m = bilanProduitsMemoire.get(cle);
     if (!frais && m && Date.now() - m.genere < 30 * 60 * 1000) return res.json(m);
@@ -2207,11 +2248,9 @@ app.get('/api/bilan/produits', async (req, res) => {
       const v = await redis('GET', cle).catch(() => null);
       if (v) return res.json(JSON.parse(v));
     }
-    const periode = periodesBilan(annee, mode);
     const [pn, pn1] = [await syntheseVentes(periode.n, null, ttc), await syntheseVentes(periode.n1, null, ttc)];
-    const b = { annee, mode, genere: Date.now(), taxe: ttc ? 'ttc' : 'ht', periode: { n: [periode.n[0], periode.n[1] - 1], n1: [periode.n1[0], periode.n1[1] - 1] },
-      ...comparerVentes(pn, pn1) };
-    bilanProduitsMemoire.set(cle, b);
+    const b = { ...decrirePeriode(periode), genere: Date.now(), taxe: ttc ? 'ttc' : 'ht', ...comparerVentes(pn, pn1) };
+    garderEnMemoire(bilanProduitsMemoire, cle, b);
     if (redisActif()) await redis('SET', cle, JSON.stringify(b), 'EX', 6 * 3600).catch(() => {});
     res.json(b);
   } catch (err) {
@@ -2248,17 +2287,14 @@ app.get('/api/bilan/client', async (req, res) => {
     if (ids.length > MAX_GROUPE) return res.status(400).json({ error: `Un groupe compte ${MAX_GROUPE} clients au plus.` });
     const groupe = ids.length > 1;
     const nomGroupe = String(req.query.nom ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
-    const anneeCourante = new Date().getUTCFullYear();
-    const annee = Math.min(anneeCourante, Math.max(2015, parseInt(req.query.annee) || anneeCourante));
-    const mode = req.query.mode === 'complet' ? 'complet' : 'adate';
+    const periode = lirePeriodeBilan(req.query), annee = periode.annee;
     const ttc = req.query.taxe === 'ttc';
-    const cle = `${[...ids].sort((x, y) => x - y).join(',')}:${annee}:${mode}:${ttc ? 'ttc' : 'ht'}`;
+    const cle = `${[...ids].sort((x, y) => x - y).join(',')}:${periode.cle}:${ttc ? 'ttc' : 'ht'}`;
     // Le nom d'un groupe est celui que l'équipe lui a donné : appliqué à la réponse, pas au cache.
     const envoyer = b => res.json(groupe ? { ...b, nom: nomGroupe || b.nom } : b);
     const m = bilanClientMemoire.get(cle);
     if (req.query.frais === undefined && m && Date.now() - m.genere < 15 * 60 * 1000) return envoyer(m);
 
-    const periode = periodesBilan(annee, mode);
     const toutes = await chargerCommandes(req, 120 * 1000);
     const membresIds = new Set(ids);
     const siennes = toutes.filter(c => membresIds.has(c.client?.idClient) && !c.estDevis && !c.estAnnulee && c.dateCreation)
@@ -2298,10 +2334,9 @@ app.get('/api/bilan/client', async (req, res) => {
     const b = {
       id: ids[0], ids, groupe, membres,
       nom: groupe ? `Groupe de ${ids.length} clients` : nomDe(ids[0]),
-      annee, mode, genere: Date.now(), taxe: ttc ? 'ttc' : 'ht',
+      ...decrirePeriode(periode), genere: Date.now(), taxe: ttc ? 'ttc' : 'ht',
       ttcEstimes: ttc ? siennes.filter(c => !ttcConnu(c) && c.dateCreation >= periode.n1[0]).length : 0,
       canal: groupe ? [...new Set(membres.map(x => x.canal))].join(', ') : canalDe(ids[0]),
-      periode: { n: [periode.n[0], periode.n[1] - 1], n1: [periode.n1[0], periode.n1[1] - 1] },
       commandes: { n: resume(dans(periode.n)), n1: resume(dans(periode.n1)) },
       premiere: dates[0] ?? null, derniere: dates.at(-1) ?? null, nbTotal: siennes.length,
       frequenceJours: ecarts.length >= 2 ? Math.round(ecarts.reduce((s, x) => s + x, 0) / ecarts.length / 86400000) : null,
@@ -2310,7 +2345,7 @@ app.get('/api/bilan/client', async (req, res) => {
         etat: c.estLivree ? 'livrée' : c.etat?.libelle ?? '', ...(groupe ? { client: c.client?.nom ?? '' } : {}) })),
       ventes, erreurVentes,
     };
-    bilanClientMemoire.set(cle, b);
+    garderEnMemoire(bilanClientMemoire, cle, b, 60);
     envoyer(b);
   } catch (err) {
     console.error('GET /api/bilan/client', err.message);

@@ -23,6 +23,10 @@
     .filtres-bilan { display: flex; flex-wrap: wrap; gap: var(--e3); align-items: flex-end; margin-bottom: var(--e3); }
     .filtres-bilan label { display: block; font-size: var(--t-xs); font-weight: 600; color: var(--texte-2); margin-bottom: 4px; }
     .filtres-bilan select { width: auto; min-width: 150px; }
+    .filtres-bilan input[type="date"] { width: auto; min-width: 150px; }
+    .filtres-bilan [hidden] { display: none; }
+    .aide-libre { font-size: var(--t-sm); color: var(--danger); margin: calc(-1 * var(--e1, 4px)) 0 var(--e3); }
+    @media (max-width: 600px) { .filtres-bilan .champ-date { flex: 1 1 140px; } .filtres-bilan .champ-date input { width: 100%; min-width: 0; } }
     .bouton { min-height: 38px; padding: 0 14px; border-radius: var(--r-md); border: 1px solid var(--bordure-forte);
       background: var(--surface); color: var(--texte); font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .bouton:disabled { opacity: .5; cursor: wait; }
@@ -136,14 +140,17 @@
   <main class="large">
     <div id="entete-impression"><h1 style="font-size:18pt">Bilan — Brasserie du Gué des Moines</h1></div>
     <div class="filtres-bilan">
-      <div><label for="f-annee">Année</label><select id="f-annee"></select></div>
+      <div id="champ-annee"><label for="f-annee">Année</label><select id="f-annee"></select></div>
       <div><label for="f-mode">Période</label>
-        <select id="f-mode"><option value="adate">Du 1er janvier à aujourd'hui</option><option value="complet">Année complète</option></select></div>
+        <select id="f-mode"><option value="adate">Du 1er janvier à aujourd'hui</option><option value="complet">Année complète</option><option value="libre">Période libre…</option></select></div>
+      <div class="champ-date" data-libre hidden><label for="f-du">Du</label><input type="date" id="f-du" min="2015-01-01"></div>
+      <div class="champ-date" data-libre hidden><label for="f-au">Au</label><input type="date" id="f-au" min="2015-01-01"></div>
       <label class="case-ttc"><input type="checkbox" id="f-ttc"> Montants TTC</label>
       <button class="bouton" id="b-actualiser">Actualiser</button>
       <button class="bouton" id="b-imprimer">Imprimer</button>
       <button class="bouton" id="b-csv">Export CSV</button>
     </div>
+    <p class="aide-libre" id="f-libre-aide" role="alert" hidden></p>
     <div class="onglets-bilan" role="tablist" aria-label="Vues du bilan">
       <button role="tab" data-o="clients" aria-selected="true">Clients &amp; marché</button>
       <button role="tab" data-o="produits" aria-selected="false">Produits</button>
@@ -179,6 +186,14 @@
     // HT ou TTC : choix retenu sur l'appareil ; l'affichage suit la taxe des données reçues.
     const ttcCoche = () => $('f-ttc').checked;
     const tx = d => (d?.taxe === 'ttc' ? 'TTC' : 'HT');
+    // Libellés des deux périodes comparées : « 2026 » et « 2025 », ou « 2025-26 »
+    // et « 2024-25 » pour une période libre à cheval sur deux années.
+    const libs = d => [d.libelles?.n ?? String(d.annee), d.libelles?.n1 ?? String(d.annee - 1)];
+    const libre = d => d?.mode === 'libre';
+    // « cette année » ne convient pas à une période libre
+    const surPeriode = d => libre(d) ? `sur la période ${libs(d)[0]}` : 'cette année';
+    const nomPeriode = d => libre(d) ? `du ${fmtD(d.periode.n[0])} au ${fmtD(d.periode.n[1])}` : d.mode === 'complet' ? 'année complète' : 'à date';
+    const suffixeCSV = d => libre(d) ? `${d.du}-au-${d.au}` : `${libs(d)[0]}-vs-${libs(d)[1]}`;
     try { $('f-ttc').checked = localStorage.getItem('lgdm-bilan-ttc') === '1'; } catch {}
 
     // Évolution : signe + flèche + couleur, jamais la couleur seule.
@@ -197,7 +212,7 @@
     async function charger(frais = false) {
       $('b-actualiser').disabled = true;
       $('portee').textContent = 'Chargement du bilan… (jusqu\'à 2 min la première fois)';
-      const q = new URLSearchParams({ annee: $('f-annee').value || new Date().getFullYear(), mode: $('f-mode').value, taxe: ttcCoche() ? 'ttc' : 'ht' });
+      const q = new URLSearchParams(parametres());
       if (frais) q.set('frais', Date.now());
       try {
         const r = await fetch('/api/bilan?' + q);
@@ -219,21 +234,21 @@
 
     function rendre() {
       remplirAnnees(B.anneesDisponibles);
-      $('f-annee').value = B.annee;
-      const a = B.annee, [dn, fn] = B.periode.n, [dn1, fn1] = B.periode.n1;
+      if (!libre(B)) $('f-annee').value = B.annee;
+      const [a, a1] = libs(B), [dn, fn] = B.periode.n, [dn1, fn1] = B.periode.n1;
       if (onglet === 'clients') $('portee').innerHTML = `Du <b>${fmtD(dn)}</b> au <b>${fmtD(fn)}</b> comparé au ${fmtD(dn1)} – ${fmtD(fn1)}
         · par date de commande · montants ${tx(B)} · hors devis, commandes annulées et comptes salariés
         ${B.ttcEstimes ? `· TTC estimé (HT × 1,2) pour ${B.ttcEstimes} commande(s) sans total TTC` : ''}
         · calculé le ${new Date(B.genere).toLocaleString('fr-FR')}`;
-      $('entete-impression').innerHTML = `<h1 style="font-size:18pt">Bilan ${a} vs ${a - 1} — Brasserie du Gué des Moines</h1>`;
+      $('entete-impression').innerHTML = `<h1 style="font-size:18pt">Bilan ${libre(B) ? nomPeriode(B) : `${a} vs ${a1}`} — Brasserie du Gué des Moines</h1>`;
 
       const T = B.totaux;
       const tuile = (lbl, n, n1, f) => `<div class="tuile"><div class="lbl">${lbl}</div>
-        <div class="val">${f(n)}</div><div class="avant">${a - 1} : ${f(n1)} · ${evol(n, n1)}</div></div>`;
+        <div class="val">${f(n)}</div><div class="avant">${a1} : ${f(n1)} · ${evol(n, n1)}</div></div>`;
       const c = B.clients;
       $('contenu').innerHTML = `
         ${B.typesIndisponibles ? `<div class="avert">${ico('alerte')} Les types de clients EasyBeer n'ont pas pu être lus : les canaux sont déduits des seuls noms, la répartition est approximative. Cliquez sur « Actualiser » dans quelques minutes.</div>` : ''}
-        ${B.historiqueIncomplet ? `<div class="avert">${ico('alerte')} L'historique chargé ne remonte pas jusqu'au début de ${a - 1} : la comparaison est incomplète. Cliquez sur « Actualiser » pour recharger.</div>` : ''}
+        ${B.historiqueIncomplet ? `<div class="avert">${ico('alerte')} L'historique chargé ne remonte pas jusqu'au ${fmtD(dn1)} : la comparaison est incomplète. Cliquez sur « Actualiser » pour recharger.</div>` : ''}
         <div class="tuiles">
           ${tuile(`Chiffre d'affaires ${tx(B)}`, T.n.ca, T.n1.ca, eur)}
           ${tuile('Commandes', T.n.commandes, T.n1.commandes, nb)}
@@ -244,18 +259,18 @@
         <div class="graphes">
           <div class="carte-b"><h2>Chiffre d'affaires mensuel</h2>
             <p class="sous">Années civiles complètes, tous canaux</p>
-            <div class="legende"><span><i style="background:var(--annee-n)"></i>${a}</span><span><i style="background:var(--annee-n1)"></i>${a - 1}</span></div>
-            <div class="zone-graph"><canvas id="g-mois" role="img" aria-label="Chiffre d'affaires mensuel ${a} et ${a - 1}"></canvas></div></div>
+            ${legende(B.annee, B.annee - 1)}
+            <div class="zone-graph"><canvas id="g-mois" role="img" aria-label="Chiffre d'affaires mensuel ${B.annee} et ${B.annee - 1}"></canvas></div></div>
           <div class="carte-b"><h2>Chiffre d'affaires par canal</h2>
             <p class="sous">Sur la période comparée</p>
-            <div class="legende"><span><i style="background:var(--annee-n)"></i>${a}</span><span><i style="background:var(--annee-n1)"></i>${a - 1}</span></div>
-            <div class="zone-graph"><canvas id="g-canaux" role="img" aria-label="Chiffre d'affaires par canal ${a} et ${a - 1}"></canvas></div></div>
+            ${legende(a, a1)}
+            <div class="zone-graph"><canvas id="g-canaux" role="img" aria-label="Chiffre d'affaires par canal ${a} et ${a1}"></canvas></div></div>
         </div>
 
         <div class="carte-b"><h2>Évolution par canal</h2>
           <p class="sous">La part de marché est la part du chiffre d'affaires de la brasserie réalisée dans le canal ; la contribution indique quelle part de l'écart total vient du canal.</p>
           <div class="tableau-defile"><table class="bilan">
-            <thead><tr><th>Canal</th><th>CA ${a - 1}</th><th>CA ${a}</th><th>Évolution</th><th>Part ${a - 1}</th><th>Part ${a}</th><th>Écart de part</th>
+            <thead><tr><th>Canal</th><th>CA ${a1}</th><th>CA ${a}</th><th>Évolution</th><th>Part ${a1}</th><th>Part ${a}</th><th>Écart de part</th>
               <th>Contribution</th><th>Commandes ${a}</th><th>Clients ${a}</th><th>Panier ${a}</th></tr></thead>
             <tbody>${B.canaux.slice().sort((x, y) => y.n.ca - x.n.ca).map(k => {
               const ecartTotal = T.n.ca - T.n1.ca, ecart = k.n.ca - k.n1.ca;
@@ -279,7 +294,7 @@
         </div>
 
         <div class="carte-b"><h2>Principaux clients ${a}</h2>
-          <div class="tableau-defile"><table class="bilan"><thead><tr><th>Client</th><th>Canal</th><th>CA ${a - 1}</th><th>CA ${a}</th><th>Évolution</th><th>Commandes ${a}</th></tr></thead>
+          <div class="tableau-defile"><table class="bilan"><thead><tr><th>Client</th><th>Canal</th><th>CA ${a1}</th><th>CA ${a}</th><th>Évolution</th><th>Commandes ${a}</th></tr></thead>
             <tbody>${c.top.map(x => `<tr><td>${echap(x.nom)}</td><td>${echap(x.canal)}</td><td>${eur(x.n1)}</td><td>${eur(x.n)}</td><td>${evol(x.n, x.n1)}</td><td>${nb(x.cmdN)}</td></tr>`).join('')}</tbody>
           </table></div></div>`;
       rendreSuivi();
@@ -294,7 +309,7 @@
     const memoriser = () => { try { localStorage.setItem(CLE_CANAUX, JSON.stringify(canauxCoches ? [...canauxCoches] : null)); } catch {} };
 
     function rendreSuivi() {
-      const c = B.clients, a = B.annee;
+      const c = B.clients, [a, a1] = libs(B);
       const presents = ORDRE_CANAUX.filter(k => c.nouveaux.liste.some(x => x.canal === k) || c.perdus.liste.some(x => x.canal === k));
       const coche = k => !canauxCoches || canauxCoches.has(k);
       const compte = (l, k) => l.filter(x => x.canal === k).length;
@@ -322,9 +337,9 @@
         <p class="sous">Première commande sur la période</p>
         <p><span class="chiffre-cle">${nb(nouv.length)}</span> · ${eur(nouv.reduce((s, x) => s + x.n, 0))} de CA${actif}</p>
         <div class="defile-liste">${listeC(nouv, x => eur(x.n))}</div>`;
-      $('carte-perdus').innerHTML = `<h2>Clients sans commande cette année</h2>
-        <p class="sous">Ont commandé sur la période ${a - 1}, pas sur la période ${a}</p>
-        <p><span class="chiffre-cle">${nb(perd.length)}</span> · ${eur(perd.reduce((s, x) => s + x.n1, 0))} de CA ${a - 1}${actif}</p>
+      $('carte-perdus').innerHTML = `<h2>Clients sans commande ${surPeriode(B)}</h2>
+        <p class="sous">Ont commandé sur la période ${a1}, pas sur la période ${a}</p>
+        <p><span class="chiffre-cle">${nb(perd.length)}</span> · ${eur(perd.reduce((s, x) => s + x.n1, 0))} de CA ${a1}${actif}</p>
         <div class="defile-liste">${listeC(perd, x => eur(x.n1))}</div>`;
     }
 
@@ -336,7 +351,7 @@
     function dessinerGraphes() {
       graphes.forEach(g => g.destroy()); graphes = [];
       if (!window.Chart) return;
-      const a = B.annee, cN = css('--annee-n'), cN1 = css('--annee-n1'), texte2 = css('--texte-2'), grille = css('--grille');
+      const a = B.annee, [lN, lN1] = libs(B), cN = css('--annee-n'), cN1 = css('--annee-n1'), texte2 = css('--texte-2'), grille = css('--grille');
       Chart.defaults.font.family = css('--police') || 'Inter, system-ui, sans-serif';
       Chart.defaults.color = texte2;
       const axes = horizontal => ({
@@ -361,8 +376,8 @@
       graphes.push(new Chart($('g-canaux'), {
         type: 'bar',
         data: { labels: canaux.map(k => k.canal), datasets: [
-          { label: String(a - 1), data: canaux.map(k => k.n1.ca), backgroundColor: cN1, borderRadius: 4, borderSkipped: 'start', barPercentage: 0.8, categoryPercentage: 0.7 },
-          { label: String(a), data: canaux.map(k => k.n.ca), backgroundColor: cN, borderRadius: 4, borderSkipped: 'start', barPercentage: 0.8, categoryPercentage: 0.7 },
+          { label: lN1, data: canaux.map(k => k.n1.ca), backgroundColor: cN1, borderRadius: 4, borderSkipped: 'start', barPercentage: 0.8, categoryPercentage: 0.7 },
+          { label: lN, data: canaux.map(k => k.n.ca), backgroundColor: cN, borderRadius: 4, borderSkipped: 'start', barPercentage: 0.8, categoryPercentage: 0.7 },
         ] },
         options: { indexAxis: 'y', maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
           plugins: { legend: { display: false }, tooltip: infobulle }, scales: axes(true) },
@@ -371,17 +386,17 @@
 
     function exporterCSV() {
       if (!B) return;
-      const a = B.annee, c = v => `"${String(v ?? '').replace(/"/g, '""')}"`, n = v => String(v ?? '').replace('.', ',');
-      const l = [['Bilan', `${a} vs ${a - 1}`, B.mode === 'complet' ? 'année complète' : 'à date', `montants ${tx(B)}`], [],
-        ['Canal', `CA ${a - 1}`, `CA ${a}`, `Part ${a - 1} %`, `Part ${a} %`, `Commandes ${a - 1}`, `Commandes ${a}`, `Clients ${a - 1}`, `Clients ${a}`]];
+      const [a, a1] = libs(B), c = v => `"${String(v ?? '').replace(/"/g, '""')}"`, n = v => String(v ?? '').replace('.', ',');
+      const l = [['Bilan', `${a} vs ${a1}`, nomPeriode(B), `montants ${tx(B)}`], [],
+        ['Canal', `CA ${a1}`, `CA ${a}`, `Part ${a1} %`, `Part ${a} %`, `Commandes ${a1}`, `Commandes ${a}`, `Clients ${a1}`, `Clients ${a}`]];
       for (const k of B.canaux) l.push([k.canal, n(k.n1.ca), n(k.n.ca), n(k.part.n1), n(k.part.n), k.n1.commandes, k.n.commandes, k.n1.clients, k.n.clients]);
       l.push(['Total', n(B.totaux.n1.ca), n(B.totaux.n.ca), 100, 100, B.totaux.n1.commandes, B.totaux.n.commandes, B.totaux.n1.clients, B.totaux.n.clients], []);
-      l.push(['Client', 'Canal', `CA ${a - 1}`, `CA ${a}`, 'Statut']);
+      l.push(['Client', 'Canal', `CA ${a1}`, `CA ${a}`, 'Statut']);
       const st = [[B.clients.top, 'principal'], [B.clients.nouveaux.liste, 'nouveau'], [B.clients.perdus.liste, `sans commande ${a}`]];
       for (const [liste, s] of st) for (const x of liste) l.push([x.nom, x.canal, n(x.n1), n(x.n), s]);
       const blob = new Blob(['﻿' + l.map(r => r.map(c).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
       const lien = document.createElement('a');
-      lien.href = URL.createObjectURL(blob); lien.download = `bilan-${a}-vs-${a - 1}.csv`; lien.click();
+      lien.href = URL.createObjectURL(blob); lien.download = `bilan-${suffixeCSV(B)}.csv`; lien.click();
       URL.revokeObjectURL(lien.href);
     }
 
@@ -390,8 +405,9 @@
     // =========================================================================
     const GAMMES = { classique: 'Gamme classique', gms: 'La Bruguiéroise (GMS)', toutes: 'Saisonnières (Noël)' };
     const hl = l => ((l ?? 0) / 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' hL';
-    const parametres = () => ({ annee: $('f-annee').value || new Date().getFullYear(), mode: $('f-mode').value, taxe: ttcCoche() ? 'ttc' : 'ht' });
-    let onglet = 'clients', P = null, F = null, clePv = '', graphesP = [], graphesF = [], clientsListe = null;
+    const parametres = () => ({ ...($('f-mode').value === 'libre' ? { mode: 'libre', du: $('f-du').value, au: $('f-au').value }
+      : { annee: $('f-annee').value || new Date().getFullYear(), mode: $('f-mode').value }), taxe: ttcCoche() ? 'ttc' : 'ht' });
+    let onglet = 'clients', P = null, F = null, clePv = '', cleF = '', graphesP = [], graphesF = [], clientsListe = null;
 
     function lireHash() {
       const h = new URLSearchParams(location.hash.slice(1));
@@ -418,8 +434,7 @@
       if (o === 'clients') { if (B) rendrePortee(B); else charger(); }
       if (o === 'produits') { if (P && clePv === JSON.stringify(parametres())) rendrePortee(P, 'produits'); else chargerProduits(); }
       if (o === 'fiche') {
-        const p = parametres();
-        if (F && (String(F.annee) !== String(p.annee) || F.mode !== p.mode || F.taxe !== p.taxe)) chargerFiche();
+        if (F && cleF !== JSON.stringify(parametres())) chargerFiche();
         else if (F) rendrePortee(F, 'fiche'); else $('portee').textContent = '';
       }
     }
@@ -443,12 +458,12 @@
     }
 
     // --- Graphiques communs ----------------------------------------------------
-    function barresH(canvas, labels, n1, n, a, fmt = eur) {
+    function barresH(canvas, labels, n1, n, a, a1, fmt = eur) {
       const cN = css('--annee-n'), cN1 = css('--annee-n1'), grille = css('--grille');
       return new Chart(canvas, {
         type: 'bar',
         data: { labels, datasets: [
-          { label: String(a - 1), data: n1, backgroundColor: cN1, borderRadius: 4, borderSkipped: 'start', barPercentage: 0.8, categoryPercentage: 0.7 },
+          { label: String(a1), data: n1, backgroundColor: cN1, borderRadius: 4, borderSkipped: 'start', barPercentage: 0.8, categoryPercentage: 0.7 },
           { label: String(a), data: n, backgroundColor: cN, borderRadius: 4, borderSkipped: 'start', barPercentage: 0.8, categoryPercentage: 0.7 },
         ] },
         options: { indexAxis: 'y', maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
@@ -471,9 +486,9 @@
                     y: { grid: { color: grille }, border: { display: false }, ticks: { callback: v => eur(v) }, beginAtZero: true } } },
       });
     }
-    const legende = a => `<div class="legende"><span><i style="background:var(--annee-n)"></i>${a}</span><span><i style="background:var(--annee-n1)"></i>${a - 1}</span></div>`;
-    const tuileB = (lbl, n, n1, f, a) => `<div class="tuile"><div class="lbl">${lbl}</div><div class="val">${f(n)}</div>
-      <div class="avant">${a - 1} : ${f(n1)} · ${evol(n, n1)}</div></div>`;
+    const legende = (a, a1) => `<div class="legende"><span><i style="background:var(--annee-n)"></i>${a}</span><span><i style="background:var(--annee-n1)"></i>${a1}</span></div>`;
+    const tuileB = (lbl, n, n1, f, a1) => `<div class="tuile"><div class="lbl">${lbl}</div><div class="val">${f(n)}</div>
+      <div class="avant">${a1} : ${f(n1)} · ${evol(n, n1)}</div></div>`;
     const qteEvol = (x, n = 'n', n1 = 'n1') => x ? `${nb(x[n])} <span class="petit">${evol(x[n], x[n1])}</span>` : '—';
 
     // --- Onglet Produits -------------------------------------------------------
@@ -492,34 +507,34 @@
     function rendreProduits() {
       if (onglet !== 'produits') return;
       rendrePortee(P, 'produits');
-      const a = P.annee, T = P.totaux;
+      const [a, a1] = libs(P), T = P.totaux;
       const prixL = x => x.litres ? x.totalHT / x.litres : 0;
       const familles = P.familles, parts = f => T.n.litres ? Math.round(f.n.litres / T.n.litres * 1000) / 10 : 0;
       const hausses = P.produits.filter(p => p.n.totalHT && p.n1.totalHT).map(p => ({ ...p, d: p.n.totalHT - p.n1.totalHT }));
       $('vue-produits').innerHTML = `
         <p class="note-source">Les montants viennent de la synthèse des ventes EasyBeer (produits vendus) : ils peuvent différer légèrement du chiffre d'affaires de l'onglet Clients, calculé sur les commandes.</p>
         <div class="tuiles">
-          ${tuileB(`CA ${tx(P)} des produits`, T.n.totalHT, T.n1.totalHT, eur, a)}
-          ${tuileB('Volume vendu', T.n.litres, T.n1.litres, hl, a)}
-          ${tuileB('Unités vendues', T.n.quantite, T.n1.quantite, nb, a)}
-          ${tuileB('Prix moyen au litre', prixL(T.n), prixL(T.n1), v => v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }), a)}
+          ${tuileB(`CA ${tx(P)} des produits`, T.n.totalHT, T.n1.totalHT, eur, a1)}
+          ${tuileB('Volume vendu', T.n.litres, T.n1.litres, hl, a1)}
+          ${tuileB('Unités vendues', T.n.quantite, T.n1.quantite, nb, a1)}
+          ${tuileB('Prix moyen au litre', prixL(T.n), prixL(T.n1), v => v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }), a1)}
         </div>
         <div class="carte-b"><h2>Par format</h2><p class="sous">33 cL, 75 cL et fûts : unités, volume et chiffre d'affaires</p>
-          <div class="duo-format"><div class="tableau-defile"><table class="bilan"><thead><tr><th>Format</th><th>Unités ${a - 1}</th><th>Unités ${a}</th><th>Évol.</th>
+          <div class="duo-format"><div class="tableau-defile"><table class="bilan"><thead><tr><th>Format</th><th>Unités ${a1}</th><th>Unités ${a}</th><th>Évol.</th>
               <th>Volume ${a}</th><th>Évol.</th><th>CA ${a}</th><th>Évol.</th><th>Part du volume</th></tr></thead>
               <tbody>${familles.map(f => `<tr><td><b>${echap(f.famille)}</b></td><td>${nb(f.n1.quantite)}</td><td>${nb(f.n.quantite)}</td><td>${evol(f.n.quantite, f.n1.quantite)}</td>
                 <td>${hl(f.n.litres)}</td><td>${evol(f.n.litres, f.n1.litres)}</td><td>${eur(f.n.totalHT)}</td><td>${evol(f.n.totalHT, f.n1.totalHT)}</td><td>${parts(f).toLocaleString('fr-FR')} %</td></tr>`).join('')}
               </tbody></table></div>
-            <div>${legende(a)}<div class="zone-graph" style="height:200px"><canvas id="gp-formats" role="img" aria-label="Volume par format"></canvas></div></div></div></div>
+            <div>${legende(a, a1)}<div class="zone-graph" style="height:200px"><canvas id="gp-formats" role="img" aria-label="Volume par format"></canvas></div></div></div></div>
           <div class="carte-b"><h2>Par gamme</h2><p class="sous">Chiffre d'affaires et volume, avec les unités par format</p>
-            <div class="tableau-defile"><table class="bilan"><thead><tr><th>Gamme</th><th>CA ${a - 1}</th><th>CA ${a}</th><th>Évol.</th><th>Volume ${a}</th><th>Évol.</th>
+            <div class="tableau-defile"><table class="bilan"><thead><tr><th>Gamme</th><th>CA ${a1}</th><th>CA ${a}</th><th>Évol.</th><th>Volume ${a}</th><th>Évol.</th>
               <th>33 cL</th><th>75 cL</th><th>Fûts</th></tr></thead>
               <tbody>${P.gammes.map(g => `<tr><td><b>${GAMMES[g.gamme] ?? echap(g.gamme)}</b></td><td>${eur(g.n1.totalHT)}</td><td>${eur(g.n.totalHT)}</td><td>${evol(g.n.totalHT, g.n1.totalHT)}</td>
                 <td>${hl(g.n.litres)}</td><td>${evol(g.n.litres, g.n1.litres)}</td>
                 <td>${qteEvol(g.familles['33 cL'])}</td><td>${qteEvol(g.familles['75 cL'])}</td><td>${qteEvol(g.familles['Fûts'])}</td></tr>`).join('')}
               </tbody></table></div></div>
         <div class="carte-b"><h2>Meilleures ventes</h2><p class="sous">Les 12 produits au plus fort chiffre d'affaires sur la période</p>
-          ${legende(a)}<div class="zone-graph" style="height:380px"><canvas id="gp-top" role="img" aria-label="Meilleures ventes"></canvas></div></div>
+          ${legende(a, a1)}<div class="zone-graph" style="height:380px"><canvas id="gp-top" role="img" aria-label="Meilleures ventes"></canvas></div></div>
         <div class="carte-b"><h2>Tous les produits</h2>
           <div class="outils-table">
             <select id="pt-gamme" aria-label="Gamme"><option value="">Toutes les gammes</option>${Object.entries(GAMMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
@@ -531,19 +546,19 @@
             ${listeP(hausses.filter(p => p.d > 0).sort((x, y) => y.d - x.d).slice(0, 10), p => `<span class="evol hausse">▲ +${eur(p.d)}</span>`)}</div>
           <div class="carte-b"><h2>Plus fortes baisses</h2><p class="sous">Écart de CA, produits vendus les deux années</p>
             ${listeP(hausses.filter(p => p.d < 0).sort((x, y) => x.d - y.d).slice(0, 10), p => `<span class="evol baisse">▼ ${eur(p.d)}</span>`)}</div>
-          <div class="carte-b"><h2>Nouveaux produits</h2><p class="sous">Vendus cette année, pas sur la période ${a - 1}</p>
+          <div class="carte-b"><h2>Nouveaux produits</h2><p class="sous">Vendus ${surPeriode(P)}, pas sur la période ${a1}</p>
             ${listeP(P.produits.filter(p => p.n.totalHT > 0 && !p.n1.quantite), p => eur(p.n.totalHT))}</div>
-          <div class="carte-b"><h2>Plus vendus cette année</h2><p class="sous">Vendus sur la période ${a - 1}, pas sur la période ${a}</p>
-            ${listeP(P.produits.filter(p => p.n1.totalHT > 0 && !p.n.quantite), p => `${eur(p.n1.totalHT)} en ${a - 1}`)}</div>
+          <div class="carte-b"><h2>Plus vendus ${surPeriode(P)}</h2><p class="sous">Vendus sur la période ${a1}, pas sur la période ${a}</p>
+            ${listeP(P.produits.filter(p => p.n1.totalHT > 0 && !p.n.quantite), p => `${eur(p.n1.totalHT)} en ${a1}`)}</div>
         </div>`;
       rendreTableProduits();
       $('pt-gamme').addEventListener('change', rendreTableProduits);
       $('pt-tri').addEventListener('change', rendreTableProduits);
       graphesP.forEach(g => g.destroy()); graphesP = [];
       if (window.Chart) {
-        graphesP.push(barresH($('gp-formats'), familles.map(f => f.famille), familles.map(f => f.n1.litres), familles.map(f => f.n.litres), a, hl));
+        graphesP.push(barresH($('gp-formats'), familles.map(f => f.famille), familles.map(f => f.n1.litres), familles.map(f => f.n.litres), a, a1, hl));
         const top = P.produits.slice(0, 12);
-        graphesP.push(barresH($('gp-top'), top.map(p => p.libelle), top.map(p => p.n1.totalHT), top.map(p => p.n.totalHT), a));
+        graphesP.push(barresH($('gp-top'), top.map(p => p.libelle), top.map(p => p.n1.totalHT), top.map(p => p.n.totalHT), a, a1));
       }
     }
 
@@ -552,9 +567,9 @@
         : '<p class="sous">Aucun.</p>';
     }
 
-    function tableProduits(produits, a) {
+    function tableProduits(produits, a, a1) {
       return `<table class="bilan"><thead><tr><th>Produit</th><th>Gamme</th><th>33 cL ${a}</th><th>75 cL ${a}</th><th>Fûts ${a}</th>
-        <th>Volume ${a}</th><th>CA ${a - 1}</th><th>CA ${a}</th><th>Évol.</th></tr></thead>
+        <th>Volume ${a}</th><th>CA ${a1}</th><th>CA ${a}</th><th>Évol.</th></tr></thead>
         <tbody>${produits.map(p => `<tr><td><b>${echap(p.libelle)}</b></td><td>${GAMMES[p.gamme] ?? ''}</td>
           <td>${qteEvol(p.formats['33 cL'])}</td><td>${qteEvol(p.formats['75 cL'])}</td><td>${qteEvol(p.formats['Fûts'])}</td>
           <td>${hl(p.n.litres)}</td><td>${eur(p.n1.totalHT)}</td><td>${eur(p.n.totalHT)}</td><td>${evol(p.n.totalHT, p.n1.totalHT)}</td></tr>`).join('')
@@ -568,7 +583,7 @@
     }
     function rendreTableProduits() {
       const g = $('pt-gamme').value;
-      $('pt-table').innerHTML = tableProduits(trierProduits(P.produits.filter(p => !g || p.gamme === g), $('pt-tri').value), P.annee);
+      $('pt-table').innerHTML = tableProduits(trierProduits(P.produits.filter(p => !g || p.gamme === g), $('pt-tri').value), ...libs(P));
     }
 
     // --- Onglet Fiche client ---------------------------------------------------
@@ -684,7 +699,7 @@
       const q = new URLSearchParams({ ids: selection.map(c => c.id).join(','), ...parametres() });
       if (selection.length > 1 && groupeCourant) q.set('nom', groupeCourant.nom);
       if (frais) q.set('frais', Date.now());
-      try { F = await lireJSON('/api/bilan/client?' + q); rendreFiche(); }
+      try { F = await lireJSON('/api/bilan/client?' + q); cleF = JSON.stringify(parametres()); rendreFiche(); }
       catch (e) { $('fiche-contenu').replaceChildren(blocErreur(selection.length > 1 ? 'Bilan du groupe indisponible' : 'Bilan du client indisponible', e.message, { reessayer: () => chargerFiche(frais) })); }
       finally { $('b-actualiser').disabled = false; $('b-csv').hidden = !F; }
     }
@@ -692,7 +707,7 @@
     function rendreFiche() {
       if (onglet !== 'fiche' || !F) return;
       rendrePortee(F, 'fiche');
-      const a = F.annee, C = F.commandes, V = F.ventes;
+      const [a, a1] = libs(F), C = F.commandes, V = F.ventes;
       const arretes = V ? V.produits.filter(p => p.n1.quantite && !p.n.quantite) : [];
       const nouveaux = V ? V.produits.filter(p => p.n.quantite && !p.n1.quantite) : [];
       $('fiche-contenu').innerHTML = `
@@ -703,53 +718,54 @@
           ${F.derniere ? `<span>dernière commande le <b>${fmtD(F.derniere)}</b></span>` : '<span>aucune commande</span>'}
           ${F.frequenceJours ? `<span>commande en moyenne tous les ${F.frequenceJours} jours</span>` : ''}</div>
         <div class="tuiles">
-          ${tuileB(`Chiffre d'affaires ${tx(F)}`, C.n.ca, C.n1.ca, eur, a)}
-          ${tuileB('Commandes', C.n.commandes, C.n1.commandes, nb, a)}
-          ${tuileB(`Panier moyen ${tx(F)}`, C.n.panier, C.n1.panier, eur, a)}
-          ${V ? tuileB('Volume acheté', V.totaux.n.litres, V.totaux.n1.litres, hl, a) : ''}
+          ${tuileB(`Chiffre d'affaires ${tx(F)}`, C.n.ca, C.n1.ca, eur, a1)}
+          ${tuileB('Commandes', C.n.commandes, C.n1.commandes, nb, a1)}
+          ${tuileB(`Panier moyen ${tx(F)}`, C.n.panier, C.n1.panier, eur, a1)}
+          ${V ? tuileB('Volume acheté', V.totaux.n.litres, V.totaux.n1.litres, hl, a1) : ''}
         </div>
         <div class="graphes">
           <div class="carte-b"><h2>Chiffre d'affaires mensuel</h2><p class="sous">Années civiles complètes</p>
-            ${legende(a)}<div class="zone-graph"><canvas id="gf-mois" role="img" aria-label="Chiffre d'affaires mensuel du client"></canvas></div></div>
+            ${legende(F.annee, F.annee - 1)}<div class="zone-graph"><canvas id="gf-mois" role="img" aria-label="Chiffre d'affaires mensuel du client"></canvas></div></div>
           <div class="carte-b"><h2>Dernières commandes</h2>
             ${F.dernieres.length ? `<ul class="liste-c">${F.dernieres.map(c => `<li><span>${fmtD(c.date)} · n° ${echap(c.numero)}${c.client ? ` · ${echap(c.client)}` : ''}<span class="canal">${echap(c.etat)}</span></span><span>${eur(c.totalHT)}</span></li>`).join('')}</ul>`
               : '<p class="sous">Aucune commande.</p>'}</div>
         </div>
-        ${F.groupe ? `<div class="carte-b"><h2>Détail par établissement</h2><p class="sous">Chiffre d'affaires ${tx(F)} et commandes, comparés à la même période ${a - 1}</p>
-          <div class="tableau-defile"><table class="bilan"><thead><tr><th>Établissement</th><th>Canal</th><th>CA ${a - 1}</th><th>CA ${a}</th><th>Évolution</th>
+        ${F.groupe ? `<div class="carte-b"><h2>Détail par établissement</h2><p class="sous">Chiffre d'affaires ${tx(F)} et commandes, comparés à la même période ${a1}</p>
+          <div class="tableau-defile"><table class="bilan"><thead><tr><th>Établissement</th><th>Canal</th><th>CA ${a1}</th><th>CA ${a}</th><th>Évolution</th>
             <th>Commandes ${a}</th><th>Dernière commande</th></tr></thead>
           <tbody>${F.membres.map(m => `<tr><td><b>${echap(m.nom)}</b></td><td>${echap(m.canal)}</td><td>${eur(m.n1.ca)}</td><td>${eur(m.n.ca)}</td>
             <td>${evol(m.n.ca, m.n1.ca)}</td><td>${nb(m.n.commandes)}</td><td>${m.derniere ? fmtD(m.derniere) : '—'}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
         <div class="carte-b"><h2>Produits achetés</h2>
-          ${V ? `<p class="sous">Par format, comparés à la même période ${a - 1}</p><div class="tableau-defile">${tableProduits(V.produits, a)}</div>`
+          ${V ? `<p class="sous">Par format, comparés à la même période ${a1}</p><div class="tableau-defile">${tableProduits(V.produits, a, a1)}</div>`
             : `<p class="sous" style="color:var(--danger)">Détail des produits indisponible : ${echap(F.erreurVentes ?? '')}</p>`}</div>
         ${V ? `<div class="clients4">
-          <div class="carte-b"><h2>Ne commande plus</h2><p class="sous">Acheté sur la période ${a - 1}, pas cette année : piste de relance</p>
-            ${listeP(arretes, p => `${eur(p.n1.totalHT)} en ${a - 1}`)}</div>
-          <div class="carte-b"><h2>Nouveaux produits</h2><p class="sous">Achetés cette année, pas sur la période ${a - 1}</p>
+          <div class="carte-b"><h2>Ne commande plus</h2><p class="sous">Acheté sur la période ${a1}, pas ${surPeriode(F)} : piste de relance</p>
+            ${listeP(arretes, p => `${eur(p.n1.totalHT)} en ${a1}`)}</div>
+          <div class="carte-b"><h2>Nouveaux produits</h2><p class="sous">Achetés ${surPeriode(F)}, pas sur la période ${a1}</p>
             ${listeP(nouveaux, p => eur(p.n.totalHT))}</div>
         </div>` : ''}`;
       graphesF.forEach(g => g.destroy()); graphesF = [];
-      if (window.Chart) graphesF.push(ligneMois($('gf-mois'), F.mois, a));
+      if (window.Chart) graphesF.push(ligneMois($('gf-mois'), F.mois, F.annee));
     }
 
     function exporterCSVActif() {
       if (onglet === 'clients') return exporterCSV();
-      const d = onglet === 'produits' ? P : F?.ventes ? { ...F.ventes, annee: F.annee } : null;
-      if (!d) return;
-      const a = d.annee, c = v => `"${String(v ?? '').replace(/"/g, '""')}"`, n = v => String(v ?? '').replace('.', ',');
-      const l = [[onglet === 'produits' ? 'Bilan produits' : `Bilan client — ${F.nom}`, `${a} vs ${a - 1}`, `montants ${tx(onglet === 'produits' ? P : F)}`], [],
-        ['Produit', 'Gamme', `33 cL ${a - 1}`, `33 cL ${a}`, `75 cL ${a - 1}`, `75 cL ${a}`, `Fûts ${a - 1}`, `Fûts ${a}`, `Litres ${a - 1}`, `Litres ${a}`, `CA ${a - 1}`, `CA ${a}`]];
+      const src = onglet === 'produits' ? P : F?.ventes ? F : null;
+      if (!src) return;
+      const d = onglet === 'produits' ? P : F.ventes;
+      const [a, a1] = libs(src), c = v => `"${String(v ?? '').replace(/"/g, '""')}"`, n = v => String(v ?? '').replace('.', ',');
+      const l = [[onglet === 'produits' ? 'Bilan produits' : `Bilan client — ${F.nom}`, `${a} vs ${a1}`, nomPeriode(src), `montants ${tx(src)}`], [],
+        ['Produit', 'Gamme', `33 cL ${a1}`, `33 cL ${a}`, `75 cL ${a1}`, `75 cL ${a}`, `Fûts ${a1}`, `Fûts ${a}`, `Litres ${a1}`, `Litres ${a}`, `CA ${a1}`, `CA ${a}`]];
       for (const p of d.produits) l.push([p.libelle, GAMMES[p.gamme] ?? '', p.formats['33 cL']?.n1 ?? 0, p.formats['33 cL']?.n ?? 0,
         p.formats['75 cL']?.n1 ?? 0, p.formats['75 cL']?.n ?? 0, p.formats['Fûts']?.n1 ?? 0, p.formats['Fûts']?.n ?? 0, p.n1.litres, p.n.litres, n(p.n1.totalHT), n(p.n.totalHT)]);
       if (onglet === 'fiche' && F.groupe) {
-        l.push([], ['Établissement', 'Canal', `CA ${a - 1}`, `CA ${a}`, `Commandes ${a - 1}`, `Commandes ${a}`]);
+        l.push([], ['Établissement', 'Canal', `CA ${a1}`, `CA ${a}`, `Commandes ${a1}`, `Commandes ${a}`]);
         for (const m of F.membres) l.push([m.nom, m.canal, n(m.n1.ca), n(m.n.ca), m.n1.commandes, m.n.commandes]);
       }
       const blob = new Blob(['﻿' + l.map(r => r.map(c).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
       const lien = document.createElement('a');
       lien.href = URL.createObjectURL(blob);
-      lien.download = onglet === 'produits' ? `bilan-produits-${a}-vs-${a - 1}.csv` : `bilan-${normTxt(F.nom).replace(/[^a-z0-9]+/g, '-')}-${a}.csv`;
+      lien.download = onglet === 'produits' ? `bilan-produits-${suffixeCSV(P)}.csv` : `bilan-${normTxt(F.nom).replace(/[^a-z0-9]+/g, '-')}-${libre(F) ? suffixeCSV(F) : a}.csv`;
       lien.click(); URL.revokeObjectURL(lien.href);
     }
 
@@ -763,7 +779,49 @@
       if (+$('f-annee').value < new Date().getFullYear()) $('f-mode').value = 'complet';
       rechargerActif();
     });
-    $('f-mode').addEventListener('change', () => rechargerActif());
+    // --- Période libre : du … au …, comparée aux mêmes dates un an plus tôt ---
+    const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const dateUTC = s => { const [y, m, j] = s.split('-').map(Number); return Date.UTC(y, m - 1, j); };
+    // Même jour un an plus tôt, le 29 février devenant le 28 (comme le serveur).
+    const unAnAvant = t => { const d = new Date(t), y = d.getUTCFullYear() - 1, m = d.getUTCMonth();
+      return Date.UTC(y, m, Math.min(d.getUTCDate(), new Date(Date.UTC(y, m + 1, 0)).getUTCDate())); };
+    function erreurLibre() {
+      const du = $('f-du').value, au = $('f-au').value;
+      if (!du || !au) return 'Choisissez une date de début et une date de fin.';
+      if (du < '2015-01-01') return 'Pas de données avant 2015.';
+      if (au < du) return 'La date de fin précède la date de début.';
+      if (du > isoLocal(new Date())) return 'La période commence après aujourd’hui.';
+      if (unAnAvant(dateUTC(au)) + 86400000 > dateUTC(du)) return 'Un an au plus : la période est comparée aux mêmes dates un an plus tôt.';
+      return '';
+    }
+    function afficherChampsPeriode() {
+      const l = $('f-mode').value === 'libre';
+      $('champ-annee').hidden = l;
+      document.querySelectorAll('[data-libre]').forEach(e => { e.hidden = !l; });
+      if (!l) $('f-libre-aide').hidden = true;
+      $('f-du').max = isoLocal(new Date());
+    }
+    function appliquerLibre() {
+      const err = erreurLibre();
+      $('f-libre-aide').textContent = err; $('f-libre-aide').hidden = !err;
+      if (!err) rechargerActif();
+    }
+    $('f-mode').addEventListener('change', () => {
+      if ($('f-mode').value === 'libre' && (!$('f-du').value || !$('f-au').value)) {
+        // On part de l'année affichée : du 1er janvier à aujourd'hui (ou au 31 décembre)
+        const an = +$('f-annee').value || new Date().getFullYear(), auj = isoLocal(new Date());
+        $('f-du').value = `${an}-01-01`;
+        $('f-au').value = `${an}-12-31` < auj ? `${an}-12-31` : auj;
+      }
+      afficherChampsPeriode();
+      if ($('f-mode').value === 'libre') { appliquerLibre(); $('f-du').focus(); }
+      else rechargerActif();
+    });
+    // Une date tapée au clavier passe par des valeurs intermédiaires : on attend un peu.
+    let attenteLibre = null;
+    for (const id of ['f-du', 'f-au']) $(id).addEventListener('change', () => {
+      clearTimeout(attenteLibre); attenteLibre = setTimeout(appliquerLibre, 450);
+    });
     $('f-ttc').addEventListener('change', () => {
       try { localStorage.setItem('lgdm-bilan-ttc', ttcCoche() ? '1' : '0'); } catch {}
       rechargerActif();
@@ -774,7 +832,10 @@
       if (onglet === 'produits') chargerProduits(frais); else P = null;
       if (onglet === 'fiche' && selection.length) chargerFiche(frais);
     }
-    $('b-actualiser').addEventListener('click', () => rechargerActif(true));
+    $('b-actualiser').addEventListener('click', () => {
+      if ($('f-mode').value === 'libre') { const err = erreurLibre(); $('f-libre-aide').textContent = err; $('f-libre-aide').hidden = !err; if (err) return; }
+      rechargerActif(true);
+    });
     $('b-imprimer').addEventListener('click', () => window.print());
     $('b-csv').addEventListener('click', exporterCSVActif);
     document.addEventListener('theme-change', () => {
@@ -784,6 +845,9 @@
     });
     window.addEventListener('beforeprint', () => [...graphes, ...graphesP, ...graphesF].forEach(g => g.resize()));
     {
+      // Le navigateur peut restaurer les champs au rechargement de la page.
+      if ($('f-mode').value === 'libre' && erreurLibre()) $('f-mode').value = 'adate';
+      afficherChampsPeriode();
       const h = lireHash();
       afficherOnglet(h.o, { charger: false });
       if (h.o === 'clients') charger();
