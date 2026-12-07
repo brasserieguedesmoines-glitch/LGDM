@@ -25,6 +25,14 @@ const signer = v => crypto.createHmac('sha256', CLE).update(v).digest('base64url
 const egal = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 export const JETON_INTERNE = signer('appel-interne');
 
+// Caches CDN (/api/cache/*) : ils doivent rester en cache partagé pour
+// ménager EasyBeer, mais ne plus être lisibles par n'importe qui. Le serveur
+// les appelle donc par une adresse secrète, que le CDN met en cache telle
+// quelle : sans le secret, l'entrée en cache est introuvable. Les mêmes
+// routes restent ouvertes à l'équipe connectée, en cache privé uniquement.
+const SECRET_CACHE = signer('cache-cdn').replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
+export const PREFIXE_CACHE = `/api/c-${SECRET_CACHE}/`;
+
 function lireCookie(req, nom) {
   const m = (req.headers.cookie ?? '').split(/;\s*/).find(c => c.startsWith(nom + '='));
   return m ? decodeURIComponent(m.slice(nom.length + 1)) : '';
@@ -35,14 +43,24 @@ function sessionValide(req) {
 }
 
 // Routes accessibles sans session : connexion, espace pro, espace livreur
-// (accès par jeton personnel, contrôlé dans livraisons.js), caches CDN
-// (catalogue et prix, appelés en interne et mis en cache par le CDN).
-const LIBRES = [/^\/auth\//, /^\/pro\//, /^\/livreur\//, /^\/cache\//];
+// (accès par jeton personnel, contrôlé dans livraisons.js).
+const LIBRES = [/^\/auth\//, /^\/pro\//, /^\/livreur\//];
 
-export function monterAcces(app) {
+export function monterAcces(app, { redis, redisActif } = {}) {
   if (!MOT_DE_PASSE) console.warn('APP_MOT_DE_PASSE absent : appli interne NON protégée');
 
+  // Adresse secrète des caches → route /api/cache/* d'origine.
+  app.use((req, res, next) => {
+    const m = req.url.match(/^\/api\/c-([A-Za-z0-9]+)(\/.*)$/);
+    if (!m) return next();
+    if (!egal(m[1], SECRET_CACHE)) return res.status(404).json({ error: 'Introuvable' });
+    req.url = '/api/cache' + m[2];
+    req.cacheInterne = true;
+    next();
+  });
+
   app.use('/api', (req, res, next) => {
+    if (req.cacheInterne && /^\/cache\//.test(req.path)) return next();
     if (!MOT_DE_PASSE || LIBRES.some(r => r.test(req.path))) return next();
     const interne = req.get('x-lgdm-interne');
     if (sessionValide(req) || (interne && egal(interne, JETON_INTERNE))) {
@@ -57,15 +75,45 @@ export function monterAcces(app) {
     res.status(401).json({ error: 'Connexion requise', connexion: true });
   });
 
-  let echecs = 0;
+  // Essais de mot de passe limités par adresse IP, comptés dans la base
+  // partagée (sinon chaque instance Vercel aurait son propre compteur).
+  // L'adresse n'est pas conservée en clair : seule une empreinte sert de clé.
+  const MAX_ECHECS = 10, FENETRE_S = 15 * 60;
+  const locaux = new Map();
+  const ipDe = req => String(req.get('x-vercel-forwarded-for') ?? req.get('x-real-ip')
+    ?? req.socket?.remoteAddress ?? '').split(',')[0].trim() || 'inconnue';
+  async function echecs(req, ajouter) {
+    const empreinte = crypto.createHash('sha256').update(ipDe(req)).digest('hex').slice(0, 20);
+    if (redisActif?.()) {
+      try {
+        const cle = `lgdm:connexion-echecs:${empreinte}`;
+        if (ajouter === 'effacer') return void await redis('DEL', cle);
+        if (!ajouter) return Number(await redis('GET', cle) ?? 0);
+        const n = Number(await redis('INCR', cle));
+        if (n === 1) await redis('EXPIRE', cle, FENETRE_S);
+        return n;
+      } catch { /* base injoignable : compteur local */ }
+    }
+    const l = locaux.get(empreinte);
+    const actuel = l && l.expire > Date.now() ? l.n : 0;
+    if (ajouter === 'effacer') return void locaux.delete(empreinte);
+    if (!ajouter) return actuel;
+    locaux.set(empreinte, { n: actuel + 1, expire: l && l.expire > Date.now() ? l.expire : Date.now() + FENETRE_S * 1000 });
+    return actuel + 1;
+  }
+
   app.post('/api/auth/connexion', async (req, res) => {
     if (!MOT_DE_PASSE) return res.json({ ok: true, protege: false });
-    // Freine les essais en série sans bloquer l'équipe.
-    await new Promise(r => setTimeout(r, Math.min(echecs, 10) * 500));
+    const deja = await echecs(req, false);
+    if (deja >= MAX_ECHECS) {
+      return res.status(429).json({ error: 'Trop d’essais incorrects : réessayez dans 15 minutes.' });
+    }
+    // Freine aussi les essais en série sous le plafond.
+    await new Promise(r => setTimeout(r, Math.min(deja, 10) * 300));
     const mdp = String(req.body?.motDePasse ?? '');
     const ok = egal(signer(mdp), signer(MOT_DE_PASSE));
-    if (!ok) { echecs++; return res.status(401).json({ error: 'Mot de passe incorrect' }); }
-    echecs = 0;
+    if (!ok) { await echecs(req, true); return res.status(401).json({ error: 'Mot de passe incorrect' }); }
+    await echecs(req, 'effacer');
     const exp = String(Date.now() + DUREE_SESSION);
     res.set('Set-Cookie', `${COOKIE}=${exp}.${signer(exp)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${DUREE_SESSION / 1000}`);
     res.json({ ok: true });

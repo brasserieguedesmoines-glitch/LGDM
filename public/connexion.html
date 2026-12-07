@@ -34,7 +34,9 @@
   </form>
   <script>
     const retour = new URLSearchParams(location.search).get('retour');
-    const cible = retour && retour.startsWith('/') && !retour.startsWith('//') ? retour : '/';
+    // Retour sur une page de l'appli uniquement : « //site » ou « /\site »
+    // mèneraient sur un autre site après la connexion.
+    const cible = retour && /^\/(?![\/\\])/.test(retour) ? retour : '/';
     document.getElementById('f').addEventListener('submit', async e => {
       e.preventDefault();
       const msg = document.getElementById('msg');
@@ -44,6 +46,7 @@
         body: JSON.stringify({ motDePasse: document.getElementById('mdp').value }),
       }).catch(() => null);
       if (r?.ok) location.href = cible;
+      else if (r?.status === 429) msg.textContent = (await r.json().catch(() => ({}))).error ?? 'Trop d’essais : réessayez plus tard.';
       else msg.textContent = r ? 'Mot de passe incorrect.' : 'Connexion impossible, réessayez.';
     });
   </script>

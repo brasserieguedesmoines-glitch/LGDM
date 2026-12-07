@@ -5,7 +5,7 @@ import PDFDocument from 'pdfkit';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { monterProspection } from './prospection.js';
-import { monterAcces, monterPro, JETON_INTERNE } from './acces.js';
+import { monterAcces, monterPro, JETON_INTERNE, PREFIXE_CACHE } from './acces.js';
 import { monterLivraisons } from './livraisons.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -28,14 +28,32 @@ app.use((req, res, next) => {
   next();
 });
 
+app.disable('x-powered-by');
+
 // Routes de débogage fermées : publiques, elles laissaient lire (voire
-// rejouer) les données EasyBeer sans aucune authentification.
+// rejouer) les données EasyBeer sans aucune authentification. Le test ignore
+// la casse et l'encodage : Express trouve « /api/Debug-… » comme « /api/debug-… ».
+app.use('/api', (req, res, next) => {
+  let chemin = req.path;
+  try { chemin = decodeURIComponent(chemin); } catch {}
+  return /^\/debug-/i.test(chemin) ? res.status(404).json({ error: 'Introuvable' }) : next();
+});
+
+// Un identifiant ne contient jamais « / », « \ », « ? », « # » ni « .. ».
+// Sans ce garde-fou, un paramètre comme « ..%2F..%2Fparametres%2F… » est
+// décodé puis recollé dans l'adresse EasyBeer : on interrogerait n'importe
+// quelle route EasyBeer avec nos identifiants.
 app.use('/api', (req, res, next) =>
-  /^\/debug-/.test(req.path) ? res.status(404).json({ error: 'Introuvable' }) : next());
+  /%2f|%5c|%3f|%23|%2e%2e|\.\./i.test(req.path) ? res.status(400).json({ error: 'Adresse invalide' }) : next());
+for (const p of ['idClient', 'idCommande', 'idStock', 'ict', 'idProduit', 'idContenant', 'idLot', 'idClientType', 'page']) {
+  app.param(p, (req, res, next, v) => /^\d{1,12}$/.test(v) ? next() : res.status(400).json({ error: `${p} invalide` }));
+}
 
 app.use(express.json({ limit: '10mb' }));   // les photos de commandes passent en base64
 app.use(express.static(join(__dirname, 'public')));
-monterAcces(app);   // avant toute route /api : session d'équipe exigée
+// Avant toute route /api : session d'équipe exigée. Fonctions passées par
+// renvoi : la base partagée est configurée plus bas dans ce fichier.
+monterAcces(app, { redis: (...a) => redis(...a), redisActif: () => redisActif() });
 
 // Adresse fixe : la variable EASYBEER_BASE_URL de Vercel est mal saisie (adresse
 // collée trois fois) et la lire coupait tout accès à EasyBeer (10/11/2026).
@@ -1169,16 +1187,29 @@ app.get('/api/cache/derniere-commande/:idClient', async (req, res) => {
   } catch (err) { res.status(err.status ?? 502).json({ error: err.message }); }
 });
 
-// Appel interne via le CDN Vercel (HIT = zéro requête EasyBeer)
+// Appel interne via le CDN Vercel (HIT = zéro requête EasyBeer).
+// L'appel emporte le jeton interne et l'adresse secrète des caches : il ne
+// part que vers un hôte de l'appli, jamais vers un « Host » fourni par la
+// requête sans contrôle.
+const HOTE_LOCAL = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
+const hoteAutorise = h => !!h && (HOTE_LOCAL.test(h) || /^[a-z0-9-]+\.vercel\.app$/i.test(h)
+  || [process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL].includes(h));
 function urlInterne(req, chemin) {
-  const host = req.get('host');
-  const proto = host?.startsWith('localhost') ? 'http' : 'https';
-  return `${proto}://${host}${chemin}`;
+  const demande = req.get('host');
+  const host = hoteAutorise(demande) ? demande
+    : (process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL ?? `localhost:${process.env.PORT ?? 3000}`);
+  const proto = HOTE_LOCAL.test(host) ? 'http' : 'https';
+  return `${proto}://${host}${chemin.replace(/^\/api\/cache\//, PREFIXE_CACHE)}`;
 }
 async function fetchInterne(req, chemin, timeoutMs = 25000) {
   const d = avecDelai(timeoutMs);
   let r;
-  try { r = await fetch(urlInterne(req, chemin), { signal: d.signal, headers: { 'x-lgdm-interne': JETON_INTERNE } }); }
+  const headers = { 'x-lgdm-interne': JETON_INTERNE };
+  // Déploiements protégés par Vercel (Deployment Protection) : la fonction
+  // doit pouvoir s'appeler elle-même. Variable fournie par Vercel quand
+  // « Protection Bypass for Automation » est activé.
+  if (process.env.VERCEL_AUTOMATION_BYPASS_SECRET) headers['x-vercel-protection-bypass'] = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+  try { r = await fetch(urlInterne(req, chemin), { signal: d.signal, headers }); }
   catch (e) { throw Object.assign(new Error(`Cache interne injoignable (${e.name === 'AbortError' ? 'délai dépassé' : e.message})`), { status: 504 }); }
   finally { d.fin(); }
   const data = await r.json().catch(() => ({}));
@@ -2773,7 +2804,8 @@ app.post('/api/commande', async (req, res) => {
       return res.status(400).json({ error: 'idClient et lignes sont requis' });
     }
     payload = await construirePayloadCommande(req, req.body);
-    console.log('POST /api/commande payload:', JSON.stringify(payload));
+    // Journal sans données personnelles (commentaire, adresse) : l'essentiel suffit.
+    console.log(`POST /api/commande : client ${idClient}, ${req.body.lignes.length} ligne(s)`);
     const result = await easybeerPost('/commande/enregistrer', payload);
     res.json(result);
   } catch (err) {
