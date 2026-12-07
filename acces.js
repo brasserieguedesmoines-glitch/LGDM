@@ -43,8 +43,9 @@ function sessionValide(req) {
 }
 
 // Routes accessibles sans session : connexion, espace pro, espace livreur
-// (accès par jeton personnel, contrôlé dans livraisons.js).
-const LIBRES = [/^\/auth\//, /^\/pro\//, /^\/livreur\//];
+// (accès par jeton personnel, contrôlé dans livraisons.js), rapports CSP
+// envoyés par les navigateurs.
+const LIBRES = [/^\/auth\//, /^\/pro\//, /^\/livreur\//, /^\/csp-rapport$/];
 
 export function monterAcces(app, { redis, redisActif } = {}) {
   if (!MOT_DE_PASSE) console.warn('APP_MOT_DE_PASSE absent : appli interne NON protégée');
@@ -117,6 +118,41 @@ export function monterAcces(app, { redis, redisActif } = {}) {
     const exp = String(Date.now() + DUREE_SESSION);
     res.set('Set-Cookie', `${COOKIE}=${exp}.${signer(exp)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${DUREE_SESSION / 1000}`);
     res.json({ ok: true });
+  });
+
+  // Politique de sécurité du contenu (CSP) en observation : les navigateurs
+  // signalent ce qu'elle bloquerait, sans rien bloquer. Les signalements
+  // sont comptés par type (directive, origine bloquée, page), sans adresse
+  // complète ni donnée personnelle, et plafonnés à 300 types différents.
+  // Quand la liste est propre, la politique pourra être appliquée.
+  const CLE_CSP = 'lgdm:csp-violations';
+  app.post('/api/csp-rapport', async (req, res) => {
+    // Réponse après l'écriture : sur Vercel, la fonction peut être gelée
+    // dès la réponse envoyée.
+    await noterCSP(req.body).catch(() => {});
+    res.status(204).end();
+  });
+  async function noterCSP(corps) {
+    if (!redisActif?.()) return;
+    const r = corps?.['csp-report'] ?? corps?.[0]?.body ?? corps ?? {};
+    const directive = String(r['effective-directive'] ?? r.effectiveDirective ?? r['violated-directive'] ?? '?').split(' ')[0];
+    const brut = String(r['blocked-uri'] ?? r.blockedURL ?? '?');
+    let bloque = brut;
+    try { bloque = /^https?:/.test(brut) ? new URL(brut).origin : brut; } catch {}
+    let page = '?';
+    try { page = new URL(String(r['document-uri'] ?? r.documentURL ?? '')).pathname; } catch {}
+    const champ = `${directive} | ${bloque} | ${page}`.slice(0, 200);
+    if (Number(await redis('HLEN', CLE_CSP)) < 300 || Number(await redis('HEXISTS', CLE_CSP, champ))) {
+      await redis('HINCRBY', CLE_CSP, champ, 1);
+    }
+  }
+  app.get('/api/securite/csp', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!redisActif?.()) return res.json([]);
+    const plat = await redis('HGETALL', CLE_CSP).catch(() => []) ?? [];
+    const liste = [];
+    for (let i = 0; i < plat.length; i += 2) liste.push({ type: plat[i], nombre: Number(plat[i + 1]) });
+    res.json(liste.sort((a, b) => b.nombre - a.nombre));
   });
 
   app.post('/api/auth/deconnexion', (req, res) => {
