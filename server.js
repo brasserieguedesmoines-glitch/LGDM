@@ -1217,6 +1217,19 @@ async function fetchInterne(req, chemin, timeoutMs = 25000) {
   return data;
 }
 
+// Contrôle temporaire (à retirer) : l'appel interne aux caches par l'adresse
+// secrète fonctionne-t-il en ligne ? Ne renvoie qu'un état, aucune donnée.
+app.get('/api/auth/sante-cache', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const t0 = Date.now();
+  try {
+    const types = await fetchInterne(req, '/api/cache/types-client');
+    res.json({ cacheInterne: Array.isArray(types) || typeof types === 'object', ms: Date.now() - t0 });
+  } catch (e) {
+    res.json({ cacheInterne: false, statut: e.status ?? null, ms: Date.now() - t0 });
+  }
+});
+
 // ---- Module Relances : analyse des habitudes clients ----
 
 // Récupère toutes les commandes d'un état donné (paginé)
