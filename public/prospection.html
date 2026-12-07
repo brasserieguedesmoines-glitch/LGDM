@@ -381,6 +381,15 @@
   const jours = t => Math.round((t - AUJ()) / JOUR);
   const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
   const echap = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+  // Note EasyBeer (parfois mise en forme) → texte sûr, retours à la ligne gardés.
+  // DOMParser crée un document inerte : rien n'y est exécuté ni chargé.
+  function noteSure(html) {
+    const doc = new DOMParser().parseFromString(String(html ?? ''), 'text/html');
+    doc.querySelectorAll('script, style').forEach(b => b.remove());
+    doc.querySelectorAll('br').forEach(b => b.replaceWith('\n'));
+    doc.querySelectorAll('p, div, li').forEach(b => b.append('\n'));
+    return echap(doc.body.textContent.trim()).replace(/\n{3,}/g, '\n\n').replace(/\n/g, '<br>');
+  }
 
   // Codes réels des référentiels EasyBeer (/referentiel/action-client/etats et
   // /referentiel/client/etats-contact) : une action close est FAIT ou
@@ -650,9 +659,9 @@
     const cle = p.source === 'locale' ? `L${p.cleLocale}` : `E${p.idClient}`;
     return `<div class="rang ${classe ?? ''}" data-cle="${cle}" role="button" tabindex="0">
       <span>
-        <span class="nom">${p.nom}</span>
+        <span class="nom">${echap(p.nom)}</span>
         ${p.source === 'locale' ? '<span class="marque-locale">locale</span>' : ''}
-        <span class="sous">${[p.ville, p.type, p.contact.nom].filter(Boolean).join(' · ') || '—'}</span>
+        <span class="sous">${echap([p.ville, p.type, p.contact.nom].filter(Boolean).join(' · ')) || '—'}</span>
       </span>
       <span class="droite">
         ${ech}<br>
@@ -748,9 +757,9 @@
     document.getElementById('fiche').innerHTML = `
       <div class="tete">
         <div>
-          <h2 id="fiche-titre">${p.nom}</h2>
+          <h2 id="fiche-titre">${echap(p.nom)}</h2>
           <p class="carte-soustitre">
-            ${[p.type, p.ville, p.numero].filter(Boolean).join(' · ')}
+            ${echap([p.type, p.ville, p.numero].filter(Boolean).join(' · '))}
             ${p.source === 'locale' ? ' · <span class="marque-locale">fiche locale, non liée à EasyBeer</span>' : ''}
           </p>
         </div>
@@ -762,12 +771,12 @@
           <span class="f-lbl">État</span>
           ${p.source !== 'locale' && p.idClient && ref.etatsContact.length
             ? `<label class="sr-only" for="f-etat-contact">État</label>
-               <span class="etat-ligne"><span class="etat-pastille"><i style="background:${p.etatContactCouleur ?? 'var(--texte-3)'}"></i></span>
+               <span class="etat-ligne"><span class="etat-pastille"><i style="background:${echap(p.etatContactCouleur ?? 'var(--texte-3)')}"></i></span>
                <select id="f-etat-contact">
                  ${p.etatContact ? '' : `<option value="">${p.source === 'client' ? 'Client — non renseigné' : '— statut inconnu —'}</option>`}
-                 ${ref.etatsContact.map(e => `<option value="${e.code}" ${e.code === p.etatContact ? 'selected' : ''}>${e.libelle}</option>`).join('')}
+                 ${ref.etatsContact.map(e => `<option value="${echap(e.code)}" ${e.code === p.etatContact ? 'selected' : ''}>${echap(e.libelle)}</option>`).join('')}
                </select></span>`
-            : `<b class="etat-pastille"><i style="background:${p.etatContactCouleur ?? 'var(--texte-3)'}"></i>${p.etatContactLibelle || 'statut inconnu'}</b>`}
+            : `<b class="etat-pastille"><i style="background:${echap(p.etatContactCouleur ?? 'var(--texte-3)')}"></i>${echap(p.etatContactLibelle || 'statut inconnu')}</b>`}
         </div>
         <div><span class="f-lbl">Commercial</span><b>${p.commercial || '—'}</b></div>
         ${p.tournee ? `<div><span class="f-lbl">Tournée</span><b>${p.tournee}</b></div>` : ''}
@@ -790,8 +799,8 @@
       <div class="rapides">
         <button class="primaire" id="b-saisir">${ico('check')} Enregistrer une visite</button>
         ${p.source !== 'locale' && p.idClient ? `<button id="b-cr">${ico('liste')} Compte rendu</button>` : ''}
-        ${tel ? `<a href="tel:${tel}">${ico('telephone')} Appeler</a>` : ''}
-        ${p.contact.email ? `<a href="mailto:${p.contact.email}">${ico('mail')} Email</a>` : ''}
+        ${tel ? `<a href="tel:${echap(tel)}">${ico('telephone')} Appeler</a>` : ''}
+        ${p.contact.email ? `<a href="mailto:${echap(p.contact.email)}">${ico('mail')} Email</a>` : ''}
         <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(maps)}"
            target="_blank" rel="noopener">${ico('carte')} Itinéraire</a>
         ${p.idClient ? `<a href="/?client=${p.idClient}">${ico('colis')} Commander</a>` : ''}
@@ -801,7 +810,7 @@
       <form id="saisie">
         <div class="ligne">
           <div><label class="sr-only" for="s-type">Type</label>
-            <select id="s-type">${ref.typesAction.map(t => `<option value="${t.code}">${t.libelle}</option>`).join('')
+            <select id="s-type">${ref.typesAction.map(t => `<option value="${echap(t.code)}">${echap(t.libelle)}</option>`).join('')
               || '<option value="VISITE">Visite</option>'}</select></div>
           <div><label class="sr-only" for="s-res">Résultat</label>
             <select id="s-res">
@@ -823,14 +832,14 @@
       <div class="bloc">
         <h3>Coordonnées</h3>
         <div class="paires">
-          <div><span>Contact</span><b>${p.contact.nom || '—'}</b></div>
-          <div><span>Téléphone</span><b>${tel ? `<a href="tel:${tel}">${tel}</a>` : '—'}</b></div>
-          <div><span>Email</span><b>${p.contact.email ? `<a href="mailto:${p.contact.email}">${p.contact.email}</a>` : '—'}</b></div>
-          <div><span>Adresse</span><b>${p.adresse || p.ville || '—'}</b></div>
+          <div><span>Contact</span><b>${echap(p.contact.nom) || '—'}</b></div>
+          <div><span>Téléphone</span><b>${tel ? `<a href="tel:${echap(tel)}">${echap(tel)}</a>` : '—'}</b></div>
+          <div><span>Email</span><b>${p.contact.email ? `<a href="mailto:${echap(p.contact.email)}">${echap(p.contact.email)}</a>` : '—'}</b></div>
+          <div><span>Adresse</span><b>${echap(p.adresse || p.ville) || '—'}</b></div>
         </div>
       </div>
 
-      ${p.note ? `<div class="bloc"><h3>Notes</h3><div class="f-notes">${String(p.note).replace(/^\s*«\s*|\s*»\s*$/g, '')}</div></div>` : ''}
+      ${p.note ? `<div class="bloc"><h3>Notes</h3><div class="f-notes">${noteSure(String(p.note).replace(/^\s*«\s*|\s*»\s*$/g, ''))}</div></div>` : ''}
 
       <div class="bloc" id="bloc-commande"></div>
 
@@ -1002,8 +1011,8 @@
       <div class="groupe-t"><h3>Arrêts retenus <span class="nb">(${sel.length})</span></h3>
         ${sel.map((s, i) => `<div class="arret" data-id="${s.id}">
           <span class="poignee" title="Glisser pour réordonner">${ico('liste')}</span>
-          <span><span class="nom">${i + 1}. ${s.nom}</span>
-            <span class="ville">${s.ville ?? ''}${s.note ? ' — ' + s.note : ''}</span></span>
+          <span><span class="nom">${i + 1}. ${echap(s.nom)}</span>
+            <span class="ville">${echap(s.ville ?? '')}${s.note ? ' — ' + echap(s.note) : ''}</span></span>
           <span class="fin">
             <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(s.adresse || s.nom)}"
                target="_blank" rel="noopener">Itinéraire</a>
@@ -1023,10 +1032,10 @@
     document.getElementById('tournee-dispo').innerHTML =
       [...parVille.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 20)
         .map(([v, l]) => `<div class="secteur">
-          <h3>${v}<span class="nb">${l.length} prospect(s)</span></h3>
+          <h3>${echap(v)}<span class="nb">${l.length} prospect(s)</span></h3>
           ${l.slice(0, 12).map(p => `<div class="arret">
-            <span><span class="nom">${p.nom}</span>
-              <span class="ville">${p.etatContactLibelle || ''}</span></span>
+            <span><span class="nom">${echap(p.nom)}</span>
+              <span class="ville">${echap(p.etatContactLibelle || '')}</span></span>
             <span class="fin"><button data-ajout="${p.idClient}">Ajouter</button></span></div>`).join('')}
         </div>`).join('') || '<div class="vide"><p>Aucun prospect géolocalisé disponible.</p></div>';
 

@@ -271,12 +271,12 @@
       const ls = filtrerLivraisons(p);
       const bounds = [];
       for (const l of ls) {
-        const prods = l.produits.map(x => `• ${x.libelle} × ${x.quantite}`).join('<br>') || '—';
+        const prods = l.produits.map(x => `• ${echap(x.libelle)} × ${x.quantite}`).join('<br>') || '—';
         L.marker([l.lat, l.lng]).addTo(markersLayer).bindPopup(
-          `<strong>${l.client.nom}</strong><br>${l.adresse}<br>` +
-          ico('calendrier') + ` ${fmtD(l.dateLivraison)} — ${l.etat}<br>` +
+          `<strong>${echap(l.client.nom)}</strong><br>${echap(l.adresse)}<br>` +
+          ico('calendrier') + ` ${fmtD(l.dateLivraison)} — ${echap(l.etat)}<br>` +
           `${prods}<br>` + ico('goutte') + ` ${l.litres} L` +
-          (l.contact ? '<br>' + ico('telephone') + ` ${l.contact}` : '')
+          (l.contact ? '<br>' + ico('telephone') + ` ${echap(l.contact)}` : '')
         );
         bounds.push([l.lat, l.lng]);
       }
@@ -335,7 +335,7 @@
       if (filtre === 'alivrer') ls = ls.filter(l => !estLivree(l));
       document.getElementById('liste-tbody').innerHTML = ls
         .sort((a, b) => (a.dateLivraison ?? 9e15) - (b.dateLivraison ?? 9e15))
-        .map(l => `<tr><td>${l.numero}</td><td>${l.client.nom}</td><td>${fmtD(l.dateLivraison)}</td><td>${l.etat}</td><td>${l.litres}</td><td>${l.b33}</td><td>${l.b75}</td><td>${l.futs}</td><td>${l.totalHT.toFixed(2)} €</td></tr>`).join('');
+        .map(l => `<tr><td>${echap(l.numero)}</td><td>${echap(l.client.nom)}</td><td>${fmtD(l.dateLivraison)}</td><td>${echap(l.etat)}</td><td>${l.litres}</td><td>${l.b33}</td><td>${l.b75}</td><td>${l.futs}</td><td>${l.totalHT.toFixed(2)} €</td></tr>`).join('');
     }
     document.getElementById('filtres-liste').addEventListener('click', e => {
       const b = e.target.closest('button[data-f]'); if (!b) return;

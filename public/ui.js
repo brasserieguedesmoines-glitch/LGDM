@@ -11,6 +11,13 @@
 
 const MOBILE = '(max-width: 767px)';
 
+// Échappe un texte avant de l'insérer dans du HTML (noms, adresses, notes
+// venant d'EasyBeer ou de la base partagée) : un « <script> » saisi dans une
+// fiche s'affiche alors tel quel au lieu de s'exécuter. Propriété de window
+// (et non déclaration) : les pages qui ont leur propre « echap » la masquent
+// sans conflit.
+window.echap = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
 /**
  * @param {string} selecteurConteneur  barre de filtres à doubler
  * @param {string} attribut            attribut portant la valeur (ex. 'data-vue')

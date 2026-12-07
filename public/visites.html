@@ -224,7 +224,7 @@
       clients = await (await fetch('/api/clients')).json();
       if (!Array.isArray(clients)) { clients = []; return; }
       document.getElementById('liste-clients').innerHTML =
-        clients.map(c => `<option value="${c.nom}">`).join('');
+        clients.map(c => `<option value="${echap(c.nom)}">`).join('');
     } catch { clients = []; }
   }
 
@@ -292,7 +292,7 @@
     return `<article class="lieu" data-id="${v.id}">
       <div class="haut">
         <div>
-          <div class="nom">${v.nom}</div>
+          <div class="nom">${echap(v.nom)}</div>
           <div class="meta">${derniere}<span class="sep">·</span>${echeance}</div>
         </div>
         <div class="actions">
@@ -301,7 +301,7 @@
           <button class="retirer" title="Retirer de la liste">Retirer</button>
         </div>
       </div>
-      ${v.note ? `<p class="note">« ${v.note} »</p>` : ''}
+      ${v.note ? `<p class="note">« ${echap(v.note)} »</p>` : ''}
       ${contexte(v)}
       <div class="report">
         <span>Retourner voir :</span>
