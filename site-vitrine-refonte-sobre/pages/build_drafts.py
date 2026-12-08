@@ -277,6 +277,15 @@ DECOR_CSS = """
 .pg-ico { display: block; flex: none; width: 24px; height: 24px; margin-bottom: 14px; color: var(--acc); }
 .gdm-tr__form-info-item .pg-ico { width: 20px; height: 20px; margin: 1px 0 0; }
 .biere-ico { display: block; flex: none; width: 20px; height: 20px; color: var(--acc); }
+/* Photos des rubriques (zoom léger au survol) et pictogrammes (petit mouvement au survol) */
+.card-photo { display: block; overflow: hidden; aspect-ratio: 16 / 10; margin-bottom: 16px; border-radius: 12px; background: #161616; }
+.card-photo img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+.card:hover .card-photo img { transform: scale(1.05); }
+.pg-ico { transition: transform .3s ease; }
+.card:hover .pg-ico, .gdm-occ-card:hover .pg-ico { transform: translateY(-3px); }
+.biere-ico { transition: transform .3s ease; }
+.biere-row:hover .biere-ico { transform: scale(1.15); }
+@media (prefers-reduced-motion: reduce) { .card-photo img, .pg-ico, .biere-ico { transition: none; } }
 """
 
 BEER_ICONS = {
@@ -286,11 +295,18 @@ BEER_ICONS = {
     'game-over': 'manette', 'preambule': 'parchemin', 'super-power': 'eclair',
 }
 
+CARD_PHOTOS = {
+    # Vraies photos de la boutique (Contenu > Fichiers), une par rubrique de la page Brasserie
+    'Recettes maison': ('brasserie_le_gue_des_moines_toulouse.jpg?v=1777877244', 'Malt versé dans la cuve de brassage du Gué des Moines'),
+    'Production locale': ('BRASSERIE_ARTISANAL_LE_GUE_DES_MOINES_2.webp?v=1730104744', 'Bouteilles de Blonde d\'Occitanie embouteillées à la brasserie'),
+    'Visites guidées': ('WhatsApp_Image_2026-05-04_at_08.38.18.webp?v=1777877244', 'Verre du Gué des Moines servi à la tireuse de la brasserie'),
+    'Guinguette': ('WhatsApp_Image_2026-04-24_at_08.29.58.jpg?v=1777018896', 'Terrasse devant la brasserie Le Gué des Moines à Bruguières'),
+}
+
 CARD_ICONS = {
     'pages_brewpub': ('card', [('Les bières à la pression', 'pression'), ('Tapas', 'couverts'), ('Matchs diffusés', 'ecran'),
                                ('Concerts', 'musique'), ('Guinguette', 'soleil'), ('À emporter', 'sac')]),
-    'pages_brasserie-le-gue-des-moines': ('card', [('Recettes maison', 'fiole'), ('Production locale', 'repere'),
-                                                   ('Visites guidées', 'oeil'), ('Guinguette', 'musique')]),
+    'pages_brasserie-le-gue-des-moines': ('card', []),
     'pages_location-de-tireuse-toulouse-31': ('gdm-occ-card', [('Mariage', 'alliances'), ('Anniversaire', 'gateau'), ('Événement d', 'mallette'),
                                                                ('Association', 'groupe'), ('Soirée entre amis', 'verres'), ('Match', 'ecran')]),
 }
@@ -311,6 +327,17 @@ def decorate(name, soup):
         if card is None:
             raise SystemExit(f'carte introuvable pour le pictogramme : {title!r}')
         card.insert(0, BeautifulSoup(SVG.format(ICONS[key]), 'html.parser'))
+    if name == 'pages_brasserie-le-gue-des-moines':
+        for title, (src, alt) in CARD_PHOTOS.items():
+            card = None
+            for el in soup.find_all(class_='card'):
+                first = el.find(class_='card-title')
+                if first and first.get_text(strip=True).startswith(title):
+                    card = el
+                    break
+            if card is None:
+                raise SystemExit(f'carte introuvable pour la photo : {title!r}')
+            card.insert(0, BeautifulSoup(f'<span class="card-photo"><img src="{CDN}{src}&amp;width=700" alt="{alt}" width="700" height="438" loading="lazy"></span>', 'html.parser'))
     if name == 'pages_brewpub':
         # Une icône par bière, reprise des symboles d'origine (liés aux étiquettes), dessinée au trait
         for row in soup.select('a.biere-row'):

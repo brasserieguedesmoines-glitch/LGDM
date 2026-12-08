@@ -163,3 +163,23 @@ thème, car ces textes sont visibles tout de suite.
 L'outil d'édition directe des thèmes Shopify n'a pas les droits nécessaires sur ce compte
 (« le connecteur demande des permissions supplémentaires »). Les fichiers ont été envoyés
 par l'API Shopify, uniquement vers la copie non publiée.
+
+## Journal de publication
+
+**8 décembre 2026**
+- Fait : collection renommée « Nos bières », avec sa nouvelle description ; 10 fiches bières
+  réécrites (textes de `textes-boutique.md`). Avant d'écrire, j'ai vérifié que les descriptions
+  n'avaient pas changé depuis la sauvegarde (`sauvegarde-avant-publication/`).
+- Fait : thème « LGDM V2 - version sobre (décembre 2026) » prêt. Il contient la mise en forme
+  des pages Brewpub, Brasserie et Tireuse (`theme/assets/gdm-page-*.css`), les pictogrammes
+  et les règles photos (`gdm-pictos.css`), et les données structurées alignées sur les FAQ
+  visibles (`theme/snippets/gdm-pages-donnees.liquid`).
+- Page Brasserie, rubrique « Ce qu'on fait ici » : une vraie photo de la boutique par rubrique
+  (malt dans la cuve, bouteilles Blonde d'Occitanie, verre à la tireuse, terrasse), avec un
+  léger zoom au survol. Pictogrammes avec un petit mouvement au survol sur les autres pages.
+- En attente : publication du thème. Le connecteur Shopify n'a pas le droit de publier un
+  thème : à faire dans Shopify, Boutique en ligne > Thèmes > « LGDM V2 - version sobre
+  (décembre 2026) » > Publier.
+- Ensuite : remplacer le contenu des 3 pages par `pages/*.publication.html` (contenu seul,
+  la mise en forme est dans le thème). Pas avant la publication du thème, sinon les pages
+  s'affichent sans mise en forme.

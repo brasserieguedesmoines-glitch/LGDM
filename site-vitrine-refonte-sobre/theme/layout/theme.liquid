@@ -67,6 +67,16 @@ t4sp-theme t4s-wrapper__{{ settings.general_layout }} rtl_{{ isRTL }} swatch_col
     {%- render 'head_assets', t_name: t_name, isRTL: isRTL -%}
     {%- render 'gdm-site' -%}
     {{ 'gdm-sobre.css' | asset_url | stylesheet_tag }}
+    {%- comment -%} Pages Brewpub, Brasserie et Location de tireuse : mise en forme, pictogrammes et données structurées (le contenu reste dans la page). {%- endcomment -%}
+    {%- if request.page_type == 'page' -%}
+      {%- case page.handle -%}
+        {%- when 'brewpub' -%}{{ 'gdm-page-brewpub.css' | asset_url | stylesheet_tag }}
+        {%- when 'brasserie-le-gue-des-moines' -%}{{ 'gdm-page-brasserie.css' | asset_url | stylesheet_tag }}
+        {%- when 'location-de-tireuse-toulouse-31' -%}{{ 'gdm-page-tireuse.css' | asset_url | stylesheet_tag }}
+      {%- endcase -%}
+      {{ 'gdm-pictos.css' | asset_url | stylesheet_tag }}
+      {%- render 'gdm-pages-donnees' -%}
+    {%- endif -%}
 
     <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-11395807117"></script>
