@@ -240,7 +240,11 @@ html body .t4s-rte .kicker,
 html body .t4s-rte .gdm-kicker,
 html body .t4s-rte .gdm-corner,
 html body .t4s-rte .img-tag,
-html body .t4s-rte .gdm-yr { display: none !important; }
+html body .t4s-rte .gdm-yr,
+/* Fil d'Ariane « Accueil › … » retiré de ces pages */
+html body .t4s-rte .bp__bc,
+html body .t4s-rte .br__bc,
+html body .t4s-rte .gdm-tr__bc { display: none !important; }
 /* Une seule couleur par titre */
 html body .t4s-rte .sec-title em,
 html body .t4s-rte .gdm-section-title em,
@@ -264,7 +268,12 @@ html body .t4s-rte .br__histoire-img:hover { transform: none !important; box-sha
 /* Liens-boutons, fil d'Ariane, liens de cartes : sans soulignement
    (les liens dans les phrases restent soulignés) */
 html body .t4s-rte nav a,
-html body .t4s-rte a[class] { border-bottom: 0 !important; padding-bottom: 0 !important; }
+html body .t4s-rte a[class] { border-bottom: 0 !important; }
+/* Boutons des pages : le thème leur retirait le bas de leur marge intérieure */
+html body .t4s-rte .btn-p,
+html body .t4s-rte .gdm-btn-p { padding-bottom: 13px !important; }
+html body .t4s-rte .btn-s,
+html body .t4s-rte .gdm-btn-s { padding-bottom: 12px !important; }
 
 /* ---------- Mouvement réduit ---------- */
 @media (prefers-reduced-motion: reduce) {

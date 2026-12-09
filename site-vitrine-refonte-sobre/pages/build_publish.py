@@ -42,6 +42,8 @@ for name, (handle, short) in PAGES.items():
     ld_blocks[handle] = []
     for sc in soup.find_all('script', type='application/ld+json'):
         data = json.loads(sc.string)
+        if data.get('@type') == 'BreadcrumbList':
+            continue  # fil d'Ariane retiré de la page : on ne le déclare plus
         if data.get('@type') == 'FAQPage':
             # Les questions-réponses structurées reprennent exactement celles affichées sur la page
             items = []

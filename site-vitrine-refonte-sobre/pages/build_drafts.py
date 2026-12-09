@@ -69,6 +69,9 @@ def common(soup):
     # Surtitres (« L'ambiance », « Notre histoire »…) au-dessus de chaque titre
     for el in soup.select('.kicker, .gdm-kicker'):
         el.decompose()
+    # Fil d'Ariane (« Accueil › … ») retiré à la demande
+    for el in soup.select('nav.bp__bc, nav.br__bc, nav.gdm-tr__bc'):
+        el.decompose()
     # Éléments dont le seul contenu est un emoji (pictogrammes décoratifs)
     for el in soup.find_all(True):
         if el.name in ('script', 'style'):

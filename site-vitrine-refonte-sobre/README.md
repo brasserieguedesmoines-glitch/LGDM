@@ -183,3 +183,12 @@ par l'API Shopify, uniquement vers la copie non publiée.
 - Ensuite : remplacer le contenu des 3 pages par `pages/*.publication.html` (contenu seul,
   la mise en forme est dans le thème). Pas avant la publication du thème, sinon les pages
   s'affichent sans mise en forme.
+
+**9 décembre 2026**
+- Fil d'Ariane (« Accueil › … ») retiré des pages Brewpub, Brasserie et Tireuse, dans le
+  nouveau contenu et, en attendant son remplacement, masqué par `gdm-sobre.css`. La donnée
+  structurée correspondante (BreadcrumbList) est retirée aussi.
+- Boutons de ces pages : le thème leur retirait le bas de leur marge intérieure (texte collé
+  au bord inférieur, défaut déjà présent sur le site). Corrigé dans `gdm-sobre.css`.
+- Toujours en attente : publication du thème par vous dans Shopify, puis remplacement des
+  3 pages.
