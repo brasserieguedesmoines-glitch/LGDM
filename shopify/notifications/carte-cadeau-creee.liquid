@@ -1,0 +1,216 @@
+{%- comment -%}
+  Le Gué des Moines — e-mail « Carte-cadeau créée » (Gift card created)
+  Fichier généré par shopify/notifications/build.js — modifier le générateur puis relancer.
+
+  Installation :
+    Admin Shopify → Paramètres → Notifications → Cartes-cadeaux → Carte-cadeau créée
+    → Modifier le code. Remplacer tout le « Corps de l'e-mail (HTML) » par ce fichier,
+    puis « Aperçu » et « Envoyer un e-mail test » avant d'enregistrer.
+    Objet conseillé : Votre carte-cadeau Le Gué des Moines
+    Retour arrière à tout moment : « Rétablir la valeur par défaut ».
+{%- endcomment -%}
+{%- assign first_name = '' -%}
+{%- if gift_card.recipient -%}
+  {%- assign first_name = gift_card.recipient.nickname | default: gift_card.recipient.name -%}
+{%- elsif gift_card.customer.first_name != blank -%}
+  {%- assign first_name = gift_card.customer.first_name -%}
+{%- endif -%}
+<!DOCTYPE html>
+<html lang="fr" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <title>Votre carte-cadeau</title>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <!--[if mso]>
+  <style>
+    * { font-family: Arial, sans-serif !important; }
+    .display { font-family: Impact, Arial, sans-serif !important; }
+  </style>
+  <![endif]-->
+  <style>
+    :root { color-scheme: light dark; supported-color-schemes: light dark; }
+    body { margin: 0 !important; padding: 0 !important; background: #0D0D0D; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table { border-collapse: separate; border-spacing: 0; mso-table-lspace: 0; mso-table-rspace: 0; }
+    img { border: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; }
+    a { color: #F0921E; }
+    .addr, .addr p { color: #A8A39A !important; }
+    .addr p { margin: 0 !important; }
+    @media only screen and (max-width: 620px) {
+      .container { width: 100% !important; }
+      .px { padding-left: 20px !important; padding-right: 20px !important; }
+      .h1 { font-size: 40px !important; line-height: 44px !important; }
+      .stack { display: block !important; width: 100% !important; box-sizing: border-box; }
+      .stat-gap { padding: 0 0 10px 0 !important; }
+      .stat-last { padding: 0 !important; }
+      .stat-card { padding: 12px 8px !important; }
+      .hide-sm { display: none !important; }
+    }
+  </style>
+</head>
+<body style="margin:0; padding:0; background:#0D0D0D;">
+
+  <!-- Pré-en-tête (aperçu dans la boîte de réception) -->
+  <div style="display:none; max-height:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#0D0D0D; opacity:0;">
+    Une carte-cadeau de {{ gift_card.balance | money }} vous attend au Gué des Moines !
+    &zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;
+  </div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0D0D0D" style="background:#0D0D0D;">
+    <tr>
+      <td align="center" style="padding:32px 12px 40px;">
+
+        <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px; max-width:600px;">
+
+          <!-- Logo -->
+          <tr>
+            <td align="center" style="padding:8px 0 28px;">
+              <a href="{{ shop.url }}" style="text-decoration:none;">
+                <img src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/BL.png?v=1771491433" width="96" height="110" alt="{{ shop.name | escape }}" style="display:block; width:96px; height:auto; border:0;">
+              </a>
+            </td>
+          </tr>
+
+          <tr>
+            <td bgcolor="#1A1714" style="background:#1A1714; border:1px solid #2A241E; border-radius:24px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td class="px" align="center" style="padding:40px 40px 8px;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center">
+                      <tr>
+                        <td style="border:1px solid #5C3A17; border-radius:999px; padding:7px 16px; font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:11px; line-height:14px; color:#F0921E; font-weight:700; letter-spacing:2px; text-transform:uppercase;">&bull;&nbsp; Carte-cadeau</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px" align="center" style="padding:18px 40px 0;">
+                    <h1 class="h1 display" style="margin:0; font-family:'Anton', Impact, 'Haettenschweiler', 'Arial Narrow Bold', sans-serif; font-weight:400; font-size:52px; line-height:56px; text-transform:uppercase; color:#FFFFFF; letter-spacing:0.5px;">
+                      Un cadeau<br>
+                      <span style="color:#F0921E;">pour vous&nbsp;!</span>
+                    </h1>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px" align="center" style="padding:18px 56px 0;">
+                    <div style="font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:16px; line-height:25px; color:#A8A39A;">{% if first_name != blank %}Bonjour {{ first_name }}, {% endif %}{% if gift_card.recipient and gift_card.customer.first_name != blank %}{{ gift_card.customer.first_name }} vous offre une carte-cadeau à utiliser sur nos bières.{% else %}voici votre carte-cadeau, à utiliser sur toutes nos bières.{% endif %}</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px" style="padding:30px 32px 0;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td class="stack stat-gap" width="50%" valign="top" style="padding:0 5px 0 0;">
+                          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                            <tr>
+                              <td class="stat-card" align="center" bgcolor="#201C18" style="background:#201C18; border:1px solid #2E2720; border-radius:16px; padding:16px 8px;">
+                                <div class="display" style="font-family:'Anton', Impact, 'Haettenschweiler', 'Arial Narrow Bold', sans-serif; font-weight:400; font-size:24px; line-height:30px; text-transform:uppercase; color:#F0921E;">{{ gift_card.balance | money }}</div>
+                                <div style="font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:16px; color:#A8A39A; padding-top:4px;">Montant</div>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                        <td class="stack stat-last" width="50%" valign="top" style="padding:0 0 0 5px;">
+                          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                            <tr>
+                              <td class="stat-card" align="center" bgcolor="#201C18" style="background:#201C18; border:1px solid #2E2720; border-radius:16px; padding:16px 8px;">
+                                <div class="display" style="font-family:'Anton', Impact, 'Haettenschweiler', 'Arial Narrow Bold', sans-serif; font-weight:400; font-size:24px; line-height:30px; text-transform:uppercase; color:#FFFFFF;">{% if gift_card.expires_on %}{{ gift_card.expires_on | date: '%d/%m/%Y' }}{% else %}Sans limite{% endif %}</div>
+                                <div style="font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:16px; color:#A8A39A; padding-top:4px;">Validité</div>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+{%- if gift_card.url -%}
+                <tr>
+                  <td class="px" align="center" style="padding:30px 32px 0;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center">
+                      <tr>
+                        <td align="center" bgcolor="#F0921E" style="background:#F0921E; border-radius:999px;">
+                          <a href="{{ gift_card.url }}" class="display" style="display:inline-block; padding:15px 36px; font-family:'Anton', Impact, 'Haettenschweiler', 'Arial Narrow Bold', sans-serif; font-weight:400; font-size:18px; line-height:22px; text-transform:uppercase; color:#0D0D0D; letter-spacing:1.5px; text-decoration:none; border-radius:999px;">Voir ma carte-cadeau&nbsp;&#8599;</a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+{%- endif -%}
+                <tr>
+                  <td class="px" align="center" style="padding:16px 32px 40px;">
+                    <div style="font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:14px; line-height:20px; color:#A8A39A;">ou <a href="{{ shop.url }}" style="color:#F0921E; text-decoration:none; font-weight:600;">découvrir nos bières</a></div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr><td style="height:16px; line-height:16px; font-size:0;">&nbsp;</td></tr>
+
+{%- if gift_card.message != blank -%}
+          <tr>
+            <td bgcolor="#1A1714" style="background:#1A1714; border:1px solid #2A241E; border-radius:24px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td class="px" style="padding:28px 32px;">
+                    <div style="font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:11px; line-height:14px; color:#F0921E; font-weight:700; letter-spacing:2px; text-transform:uppercase;">&bull;&nbsp; Un petit mot</div>
+                    <div style="font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:15px; line-height:24px; color:#FFFFFF; padding-top:12px;">{{ gift_card.message | escape | newline_to_br }}</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr><td style="height:16px; line-height:16px; font-size:0;">&nbsp;</td></tr>
+{%- endif -%}
+
+{%- if gift_card.code != blank -%}
+          <tr>
+            <td bgcolor="#1A1714" style="background:#1A1714; border:1px solid #2A241E; border-radius:24px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td class="px" align="center" style="padding:28px 32px;">
+                    <div style="font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:11px; line-height:14px; color:#F0921E; font-weight:700; letter-spacing:2px; text-transform:uppercase;">&bull;&nbsp; Votre code</div>
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin-top:16px;">
+                      <tr>
+                        <td align="center" bgcolor="#201C18" style="background:#201C18; border:1px dashed #F0921E; border-radius:14px; padding:14px 22px; font-family:'SFMono-Regular', Menlo, Consolas, monospace; font-size:20px; line-height:26px; letter-spacing:3px; font-weight:700; color:#FFFFFF;">{{ gift_card.code }}</td>
+                      </tr>
+                    </table>
+                    <div style="font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:13px; line-height:20px; color:#A8A39A; padding-top:14px; text-align:center;">À saisir lors du paiement sur leguedesmoines.com{% if gift_card.expires_on %}<br>Valable jusqu'au {{ gift_card.expires_on | date: '%d/%m/%Y' }}{% endif %}</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr><td style="height:16px; line-height:16px; font-size:0;">&nbsp;</td></tr>
+{%- endif -%}
+
+          <!-- Pied de page -->
+          <tr>
+            <td class="px" align="center" style="padding:16px 32px 0; font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:14px; line-height:22px; color:#A8A39A;">
+              Une question&nbsp;? Écrivez-nous à <a href="mailto:{{ shop.email }}" style="color:#F0921E; text-decoration:none;">{{ shop.email }}</a><br class="hide-sm"> ou appelez-nous au <a href="tel:+33967489963" style="color:#F0921E; text-decoration:none; white-space:nowrap;">09&nbsp;67&nbsp;48&nbsp;99&nbsp;63</a>.
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:24px 32px 0;">
+              <div class="display" style="font-family:'Anton', Impact, 'Haettenschweiler', 'Arial Narrow Bold', sans-serif; font-weight:400; font-size:16px; line-height:20px; text-transform:uppercase; color:#FFFFFF; letter-spacing:1.5px;">Le Gué des Moines</div>
+              <div style="font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:18px; color:#8A857D; padding-top:4px;">Brasserie artisanale à Bruguières depuis 2016<br>31 rue de la Briqueterie, 31150 Bruguières</div>
+              <div style="font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:18px; color:#F0921E; padding-top:10px;"><a href="{{ shop.url }}" style="color:#F0921E; text-decoration:none; font-weight:600;">leguedesmoines.com</a></div>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:22px 32px 0; font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:11px; line-height:16px; color:#6F6A63;">
+              L'abus d'alcool est dangereux pour la santé, à consommer avec modération.
+            </td>
+          </tr>
+
+        </table>
+
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
