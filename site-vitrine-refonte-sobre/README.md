@@ -192,3 +192,18 @@ par l'API Shopify, uniquement vers la copie non publiée.
   au bord inférieur, défaut déjà présent sur le site). Corrigé dans `gdm-sobre.css`.
 - Toujours en attente : publication du thème par vous dans Shopify, puis remplacement des
   3 pages.
+- 09:35 : thème « LGDM V2 - version sobre (décembre 2026) » publié par vous. L'ancien thème
+  « LGDM V2 - nouvelles sections GDM » reste disponible (non publié) pour revenir en arrière.
+- 09:58 à 10:47 : contenu des pages Brewpub, Brasserie et Tireuse remplacé par
+  `pages/*.publication.html`. Ancien contenu sauvegardé dans `sauvegarde-avant-publication/`.
+  Vérifié en ligne : le contenu servi correspond aux fichiers, les icônes s'affichent, un seul
+  jeu de données structurées par page (celui du thème), pas de fil d'Ariane, pas de
+  défilement horizontal sur mobile, formulaire de devis inchangé (mêmes champs, même envoi).
+  Captures : `captures/*-en-ligne*.jpg`.
+- Page Tireuse : les menus déroulants du formulaire avaient une hauteur fixe de 40 px qui
+  coupait le texte (défaut déjà présent). Corrigé par une courte règle en tête du contenu de
+  la page, le thème publié n'étant plus modifiable par le connecteur. À déplacer dans
+  `gdm-page-tireuse.css` lors d'une prochaine modification du thème.
+- Les pages doivent garder ce contenu « allégé » : la mise en forme, les icônes et les
+  données structurées viennent du thème. Remettre l'ancien contenu (avec ses styles et
+  données intégrés) dupliquerait les données structurées.
