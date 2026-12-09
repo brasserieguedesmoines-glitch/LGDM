@@ -480,7 +480,10 @@
 .gdm-tr__form-info-item .pg-ico { width: 20px; height: 20px; margin: 1px 0 0; }
 .biere-ico { display: block; flex: none; width: 20px; height: 20px; color: var(--acc); }
 /* Photos des rubriques (zoom léger au survol) et pictogrammes (petit mouvement au survol) */
-.card-photo { display: block; overflow: hidden; aspect-ratio: 16 / 10; margin-bottom: 16px; border-radius: 12px; background: #161616; }
+.card-photo { display: block; overflow: hidden; aspect-ratio: 1 / 1; border-radius: 10px; background: #161616; }
+.br__savoir-grid .card { display: grid; grid-template-columns: 132px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 20px; align-content: start; }
+.br__savoir-grid .card-photo { grid-row: 1 / span 2; }
+@media (max-width: 749px) { .br__savoir-grid .card { grid-template-columns: 88px minmax(0, 1fr); column-gap: 14px; } }
 .card-photo img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
 .card:hover .card-photo img { transform: scale(1.05); }
 .card .pg-ico, .gdm-occ-card .pg-ico { width: 40px; height: 40px; margin-bottom: 18px; }
@@ -587,23 +590,23 @@
 <h2 class="sec-title">Ce qu'on fait ici</h2>
 <div class="br__savoir-grid">
 
-<div class="card"><span class="card-photo"><img alt="Malt versé dans la cuve de brassage du Gué des Moines" height="438" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/brasserie_le_gue_des_moines_toulouse.jpg?v=1777877244&amp;width=700" width="700"/></span>
+<div class="card"><span class="card-photo"><img alt="Malt versé dans la cuve de brassage du Gué des Moines" height="300" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/brasserie_le_gue_des_moines_toulouse.jpg?v=1777877244&amp;width=300" width="300"/></span>
 
 <div class="card-title">Recettes maison</div>
 <p class="card-desc">10 bières permanentes et des éphémères régulières, toutes créées à la brasserie.</p>
 </div>
-<div class="card"><span class="card-photo"><img alt="Bouteilles de Blonde d'Occitanie embouteillées à la brasserie" height="438" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/BRASSERIE_ARTISANAL_LE_GUE_DES_MOINES_2.webp?v=1730104744&amp;width=700" width="700"/></span>
+<div class="card"><span class="card-photo"><img alt="Bouteilles de Blonde d'Occitanie embouteillées à la brasserie" height="300" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/BRASSERIE_ARTISANAL_LE_GUE_DES_MOINES_2.webp?v=1730104744&amp;width=300" width="300"/></span>
 
 <div class="card-title">Production locale</div>
 <p class="card-desc">Brassée et embouteillée à Bruguières. Circuit court, distribution locale et vente directe au brewpub et en click &amp; collect.</p>
 </div>
 
-<div class="card"><span class="card-photo"><img alt="Verre du Gué des Moines servi à la tireuse de la brasserie" height="438" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/WhatsApp_Image_2026-05-04_at_08.38.18.webp?v=1777877244&amp;width=700" width="700"/></span>
+<div class="card"><span class="card-photo"><img alt="Verre du Gué des Moines servi à la tireuse de la brasserie" height="300" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/WhatsApp_Image_2026-05-04_at_08.38.18.webp?v=1777877244&amp;width=300" width="300"/></span>
 
 <div class="card-title">Visites guidées</div>
 <p class="card-desc">Une fois par mois, visite de la salle de brassage, dégustation comprise.</p>
 </div>
-<div class="card"><span class="card-photo"><img alt="Terrasse devant la brasserie Le Gué des Moines à Bruguières" height="438" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/WhatsApp_Image_2026-04-24_at_08.29.58.jpg?v=1777018896&amp;width=700" width="700"/></span>
+<div class="card"><span class="card-photo"><img alt="Terrasse devant la brasserie Le Gué des Moines à Bruguières" height="300" loading="lazy" src="https://cdn.shopify.com/s/files/1/0864/4604/7574/files/WhatsApp_Image_2026-04-24_at_08.29.58.jpg?v=1777018896&amp;width=300" width="300"/></span>
 
 <div class="card-title">Guinguette &amp; concerts</div>
 <p class="card-desc">L'été, guinguette en plein air, concerts et soirées à thème.</p>
