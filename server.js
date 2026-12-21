@@ -1686,20 +1686,44 @@ let pilotageCacheExpiry = 0;
 // Contenu des commandes (change rarement) : cache 1h par idCommande
 const detailCommandeCache = new Map();
 
+// Le tableau de bord est gardé dans la base partagée, comme l'analyse des
+// relances. Depuis la protection de l'appli, la réponse de /api/pilotage est
+// privée : le CDN ne la garde plus, et chaque instance froide reconstruisait
+// tout (pages de commandes, détails, clients), soit une à trois minutes
+// d'attente à chaque ouverture. La page affiche désormais la dernière version
+// tout de suite, puis demande un recalcul (?recalcul) si elle est périmée.
+const CLE_PILOTAGE = 'lgdm:pilotage';
+// Même échéance que le cache mémoire : 30 min, 2 min si données partielles.
+const pilotagePerime = d => Date.now() - Date.parse(d.genere) > (d.incomplet ? 2 : 30) * 60 * 1000;
+
+// Dernière version connue, la plus récente entre la mémoire et la base.
+async function pilotageEnregistre() {
+  let d = pilotageCache;
+  if (redisActif()) {
+    try {
+      const v = await redis('GET', CLE_PILOTAGE);
+      const r = v ? JSON.parse(v) : null;
+      if (r?.genere && (!d || Date.parse(r.genere) > Date.parse(d.genere))) d = r;
+    } catch { /* base injoignable : la mémoire seule */ }
+  }
+  return d;
+}
+
 let pilotageEnCours = null;
 async function construirePilotage(req, { frais = false } = {}) {
   if (!frais && pilotageCache && Date.now() < pilotageCacheExpiry) return pilotageCache;
   // Mutex : les requêtes simultanées partagent la même construction
   if (!pilotageEnCours) {
-    pilotageEnCours = construirePilotageInterne(req, { frais }).finally(() => { pilotageEnCours = null; });
+    pilotageEnCours = construirePilotageInterne(req, { frais })
+      .then(async d => {
+        if (redisActif()) await redis('SET', CLE_PILOTAGE, JSON.stringify(d), 'EX', 7 * 86400).catch(() => {});
+        return d;
+      })
+      .finally(() => { pilotageEnCours = null; });
   }
-  try {
-    return await pilotageEnCours;
-  } catch (err) {
-    console.error('pilotage:', err.message);
-    if (pilotageCache) return pilotageCache;
-    throw err;
-  }
+  // En cas d'échec, c'est la route qui ressert la dernière version connue, en
+  // le signalant : la page ne doit pas présenter d'anciens chiffres comme neufs.
+  return await pilotageEnCours;
 }
 
 async function construirePilotageInterne(req, optionsPilotage = {}) {
@@ -1995,19 +2019,29 @@ async function construirePilotageInterne(req, optionsPilotage = {}) {
   return pilotageCache;
 }
 
+// Sans paramètre : la dernière version, quel que soit son âge (construite
+// seulement s'il n'en existe aucune), avec « perime » pour demander la suite.
+// ?recalcul : reconstruit, sauf si une autre instance vient de le faire.
+// ?frais : reconstruit en relisant les dernières commandes dans EasyBeer.
 app.get('/api/pilotage', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const frais = req.query.frais !== undefined;
+  const recalcul = req.query.recalcul !== undefined;
+  let enregistre = null;
   try {
-    const frais = req.query.frais !== undefined;
+    if (!frais) {
+      enregistre = await pilotageEnregistre();
+      if (enregistre && (!recalcul || !pilotagePerime(enregistre))) {
+        return res.json({ ...enregistre, perime: pilotagePerime(enregistre) });
+      }
+    }
     const data = await construirePilotage(req, { frais });
-    if (frais) res.set('Cache-Control', 'no-store');
-    else
-    // Cache CDN court si des données sont incomplètes, pour retenter rapidement
-    res.set('Cache-Control', data.incomplet
-      ? 'public, s-maxage=300, stale-while-revalidate=3600'
-      : 'public, s-maxage=3600, stale-while-revalidate=604800');
-    res.json(data);
+    res.json({ ...data, perime: false });
   } catch (err) {
     console.error('GET /api/pilotage', err.message);
+    // Mise à jour en échec : l'ancienne version reste affichée, avec la cause.
+    enregistre ??= await pilotageEnregistre().catch(() => null);
+    if (enregistre) return res.json({ ...enregistre, perime: true, echecMaj: err.message });
     res.status(err.status ?? 502).json({ error: err.message });
   }
 });
