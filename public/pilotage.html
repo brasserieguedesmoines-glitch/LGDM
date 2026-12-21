@@ -137,22 +137,24 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    // « Actualiser » : relit les dernières commandes dans EasyBeer au lieu du cache.
+    // « Actualiser » : relit les dernières commandes dans EasyBeer au lieu du
+    // cache, sans quitter la page : les chiffres affichés restent visibles.
     monterCoquille({ titre: 'Pilotage', actif: '/pilotage.html',
       actions: `<button id="btn-actualiser" style="min-height:36px;padding:0 14px;font-weight:600;border:1px solid var(--bordure-forte);border-radius:var(--r-md);background:var(--surface);color:var(--texte);cursor:pointer">↻ Actualiser</button>` });
+    // Ancienne adresse ?frais=1 (marque-pages) : même effet que le bouton.
     const FRAIS = new URLSearchParams(location.search).has('frais');
     if (FRAIS) history.replaceState(null, '', location.pathname + location.hash);
-    document.getElementById('btn-actualiser').addEventListener('click', e => {
-      e.currentTarget.disabled = true; e.currentTarget.textContent = 'Actualisation…';
-      location.href = location.pathname + '?frais=1' + location.hash;
-    });
+    const btnActualiser = document.getElementById('btn-actualiser');
+    btnActualiser.addEventListener('click', () => mettreAJour(true));
     let D = null, map = null, markersLayer = null, calMois = new Date();
+    let majEnCours = false, majEchec = null;
 
     const fmtD = t => t ? new Date(t).toLocaleDateString('fr-FR') : '—';
 
     // Le tableau de bord peut mettre plusieurs minutes à se construire à froid ;
     // Vercel renvoie alors une page d'erreur en texte, pas du JSON.
-    fetch('/api/pilotage' + (FRAIS ? '?frais=' + Date.now() : '')).then(async r => {
+    async function lirePilotage(params = '') {
+      const r = await fetch('/api/pilotage' + params);
       const brut = await r.text();
       let data;
       try { data = JSON.parse(brut); }
@@ -163,22 +165,77 @@
       }
       if (data.error) throw new Error(data.error);
       return data;
-    }).then(data => {
-      D = data;
+    }
+
+    // Ligne d'état : date de la version affichée, puis mise à jour en cours,
+    // échouée, ou données partielles. Les messages du serveur passent en texte.
+    function majMeta() {
       const meta = document.getElementById('meta-pilotage');
       meta.textContent =
         'Généré le ' + new Date(D.genere).toLocaleString('fr-FR') + ' — ' + D.livraisons.length + ' livraisons à venir analysées';
-      if (D.incomplet) {
-        meta.innerHTML += ' — <span style="color:var(--alerte)">données partielles, rechargez dans une minute pour compléter</span>';
+      const ajout = (texte, couleur, loader) => {
+        meta.append(' — ');
+        const s = document.createElement('span');
+        if (couleur) s.style.color = couleur;
+        if (loader) s.innerHTML = '<span class="loader"></span> ';
+        s.append(texte);
+        meta.append(s);
+      };
+      if (majEnCours) ajout('mise à jour en cours…', null, true);
+      else if (majEchec) ajout('mise à jour impossible : ' + (majEchec.length > 140 ? majEchec.slice(0, 140) + '…' : majEchec), 'var(--alerte)');
+      else if (D.incomplet) ajout('données partielles, rechargez dans une minute pour compléter', 'var(--alerte)');
+    }
+
+    function afficher(data) {
+      const premier = !D;
+      D = data;
+      if (premier) {
+        document.getElementById('squelette-chargement')?.remove();
+        document.getElementById('meta-pilotage').removeAttribute('aria-busy');
+        document.getElementById('tabs').style.display = 'flex';
+        menuMobile('#tabs', 'data-vue', 'Choisir une vue');
+        menuMobile('#filtres-carte', 'data-p', 'Période affichée sur la carte');
+        menuMobile('#filtres-liste', 'data-f', 'Filtrer les commandes');
       }
-      document.getElementById('squelette-chargement')?.remove();
-      meta.removeAttribute('aria-busy');
-      document.getElementById('tabs').style.display = 'flex';
-      menuMobile('#tabs', 'data-vue', 'Choisir une vue');
-      menuMobile('#filtres-carte', 'data-p', 'Période affichée sur la carte');
-      menuMobile('#filtres-liste', 'data-f', 'Filtrer les commandes');
-      renderOverview(); renderCalendrier(); renderListe();
+      majMeta();
+      renderOverview(); renderCalendrier();
+      // Une mise à jour garde le filtre choisi et ne recadre pas la carte.
+      renderListe(document.querySelector('#filtres-liste button.actif')?.dataset.f ?? 'tous');
+      if (map) majMarqueurs(document.querySelector('#filtres-carte button.actif')?.dataset.p ?? 'custom', false);
+    }
+
+    // Recalcul derrière la version affichée : automatique quand elle est
+    // périmée, « frais » quand on clique sur Actualiser.
+    async function mettreAJour(frais) {
+      if (majEnCours || !D) return;
+      majEnCours = true; majEchec = null;
+      btnActualiser.disabled = true; btnActualiser.textContent = 'Actualisation…';
+      majMeta();
+      try {
+        const data = await lirePilotage((frais ? '?frais=' : '?recalcul=') + Date.now());
+        majEchec = data.echecMaj ?? null;
+        // En échec, le serveur renvoie sa dernière version : on ne remplace
+        // pas par plus ancien ce qui est déjà à l'écran.
+        if (!majEchec || Date.parse(data.genere) > Date.parse(D.genere)) afficher(data);
+      } catch (e) { majEchec = e.message; }
+      majEnCours = false;
+      btnActualiser.disabled = false; btnActualiser.textContent = '↻ Actualiser';
+      majMeta();
+    }
+
+    // La dernière version gardée par le serveur arrive tout de suite ; il ne
+    // construit le tableau de bord en direct que s'il n'en a encore aucune.
+    const premiereConstruction = setTimeout(() => {
+      const m = document.getElementById('meta-pilotage');
+      if (!D && m.getAttribute('aria-busy')) m.innerHTML = '<span class="loader"></span> Première construction du tableau de bord : une à deux minutes…';
+    }, 6000);
+    lirePilotage().then(data => {
+      clearTimeout(premiereConstruction);
+      afficher(data);
+      if (FRAIS) mettreAJour(true);
+      else if (data.perime) mettreAJour(false);
     }).catch(e => {
+      clearTimeout(premiereConstruction);
       document.getElementById('squelette-chargement')?.remove();
       const m = document.getElementById('meta-pilotage');
       m.removeAttribute('aria-busy');
@@ -266,7 +323,7 @@
       return ls;
     }
 
-    function majMarqueurs(p) {
+    function majMarqueurs(p, recadrer = true) {
       markersLayer.clearLayers();
       const ls = filtrerLivraisons(p);
       const bounds = [];
@@ -280,7 +337,7 @@
         );
         bounds.push([l.lat, l.lng]);
       }
-      if (bounds.length) map.fitBounds(bounds, { padding: [30, 30] });
+      if (recadrer && bounds.length) map.fitBounds(bounds, { padding: [30, 30] });
     }
 
     function initCarte() {
